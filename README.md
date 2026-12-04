@@ -6,9 +6,9 @@ A modern intramural sports league web app built for a ~300–400 person school c
 
 - **Overall Standings (`/`)**: Commissioner's Cup leaderboard combining all sports with overall rank, total Cup points, aggregate W-L-T record & win %, per-sport placement breakdown, recent form, quick sport cards, and upcoming matchups across 6 color teams (Red, Orange, Yellow, Green, Blue, Purple).
 - **Sports Directory & Per-Sport Views (`/sports`, `/sports/:sportId`)**: Sport-specific standings (W-L-T, points, sport-appropriate differentials such as PF/PA, GF/GA/GD, Sets, Courts, or Rounds, streak, and Cup points) alongside filterable upcoming schedules and completed results.
-- **Team Directory & Multi-Sport Team Schedules (`/teams`, `/teams/:teamId`)**: View any team's overall standing, per-sport rankings breakdown, and full multi-sport schedule filterable by sport and status (`All`, `Upcoming`, `Completed`).
-- **Master Schedule & Scoreboard (`/schedule`)**: League-wide calendar and results filterable by status, sport, and team.
-- **Commissioner Admin Portal (`/admin`)**: Passcode-gated admin dashboard (default local passcode: `wcm-admin-2026`, configurable via `VITE_ADMIN_PASSCODE` or in Settings) to add/edit/delete games, quick-enter final scores, customize global and per-sport Commissioner's Cup point values by placement, manage teams and sports, and export/import JSON backups.
+- **Team Directory, Schedules & House Rosters (`/teams`, `/teams/:teamId`)**: View any house's overall standing, per-sport rankings breakdown, full multi-sport schedule, and searchable/filterable house roster by class year (`1st Year` through `Post-4th`, with no emails stored).
+- **Master Schedule & Scoreboard (`/schedule`)**: League-wide calendar and results filterable by status, sport, and house across all 6 sports (Basketball, Badminton, Volleyball, Futsal, Squash, and Dodgeball).
+- **Commissioner Admin Portal (`/admin`)**: Browser-stored commissioner dashboard (with optional local PIN lock) to add/edit/delete games, quick-enter final scores, customize global and per-sport Commissioner's Cup point values by placement, edit house rosters (including bulk paste), manage teams and sports, and export/import JSON backups.
 
 ## Customizing League Data
 

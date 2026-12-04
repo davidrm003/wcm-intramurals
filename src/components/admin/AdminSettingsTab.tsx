@@ -18,8 +18,10 @@ interface AdminSettingsTabProps {
 export function AdminSettingsTab({ onNotify }: AdminSettingsTabProps) {
   const {
     config,
+    hasPasscode,
     updateConfig,
     updateAdminPasscode,
+    clearAdminPasscode,
     exportLeagueState,
     importLeagueState,
     resetToDefaults,
@@ -272,16 +274,30 @@ export function AdminSettingsTab({ onNotify }: AdminSettingsTabProps) {
             {passcodeError && (
               <p className="mt-2 text-xs font-semibold text-rose-600">{passcodeError}</p>
             )}
-            <div className="mt-4 flex items-center justify-between gap-2">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] text-slate-400">
                 Stored locally in browser storage
               </span>
-              <button
-                type="submit"
-                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#C81E32]"
-              >
-                Update Passcode
-              </button>
+              <div className="flex items-center gap-2">
+                {hasPasscode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAdminPasscode();
+                      onNotify('Removed local browser PIN.');
+                    }}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  >
+                    Remove PIN
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#C81E32]"
+                >
+                  {hasPasscode ? 'Update PIN' : 'Set Local PIN'}
+                </button>
+              </div>
             </div>
           </form>
 

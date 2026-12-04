@@ -48,6 +48,17 @@ describe('leagueData integrity', () => {
     }
   });
 
+  it('contains the 6 official league sports', () => {
+    expect(SPORTS.map((s) => s.id)).toEqual([
+      'basketball',
+      'badminton',
+      'volleyball',
+      'futsal',
+      'squash',
+      'dodgeball',
+    ]);
+  });
+
   it('has accurate Red House roster with exact 17 1st Years, valid years, and zero emails', () => {
     const red = TEAMS.find((t) => t.id === 'red')!;
     expect(red.roster).toHaveLength(92);

@@ -11,12 +11,9 @@ import type {
   Team,
 } from '../types/league';
 
-const STORAGE_KEY = 'wcm-intramurals:league-state:v4';
-const PASSCODE_STORAGE_KEY = 'wcm-intramurals:admin-passcode:v1';
-const SESSION_AUTH_KEY = 'wcm-intramurals:admin-auth:v1';
-
-export const DEFAULT_ADMIN_PASSCODE =
-  (import.meta.env.VITE_ADMIN_PASSCODE as string | undefined) || 'wcm-admin-2026';
+const STORAGE_KEY = 'wcm-intramurals:league-state:v5';
+const PASSCODE_STORAGE_KEY = 'wcm-intramurals:admin-passcode:v2';
+const SESSION_AUTH_KEY = 'wcm-intramurals:admin-auth:v2';
 
 function sortRoster(roster: RosterMember[]): RosterMember[] {
   return [...roster].sort(
@@ -71,12 +68,12 @@ function loadInitialState(): LeagueState {
   }
 }
 
-function loadPasscode(): string {
-  if (typeof window === 'undefined') return DEFAULT_ADMIN_PASSCODE;
+function loadPasscode(): string | null {
+  if (typeof window === 'undefined') return null;
   try {
-    return window.localStorage.getItem(PASSCODE_STORAGE_KEY) || DEFAULT_ADMIN_PASSCODE;
+    return window.localStorage.getItem(PASSCODE_STORAGE_KEY) || null;
   } catch {
-    return DEFAULT_ADMIN_PASSCODE;
+    return null;
   }
 }
 
@@ -107,10 +104,12 @@ interface LeagueContextValue {
   sports: Sport[];
   games: Game[];
   isAdmin: boolean;
-  isDefaultPasscode: boolean;
+  hasPasscode: boolean;
   loginAdmin: (passcode: string) => boolean;
+  enterAdminDirect: () => void;
   logoutAdmin: () => void;
   updateAdminPasscode: (newPasscode: string) => void;
+  clearAdminPasscode: () => void;
   addGame: (game: Omit<Game, 'id'>) => Game;
   updateGame: (gameId: string, patch: Partial<Omit<Game, 'id'>>) => void;
   deleteGame: (gameId: string) => void;
@@ -143,7 +142,7 @@ const LeagueContext = createContext<LeagueContextValue | null>(null);
 
 export function LeagueProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LeagueState>(loadInitialState);
-  const [passcode, setPasscode] = useState<string>(loadPasscode);
+  const [passcode, setPasscode] = useState<string | null>(loadPasscode);
   const [isAdmin, setIsAdmin] = useState<boolean>(loadAuthSession);
 
   useEffect(() => {
@@ -154,9 +153,19 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     }
   }, [state]);
 
+  const enterAdminDirect = useCallback(() => {
+    if (passcode !== null) return;
+    setIsAdmin(true);
+    try {
+      window.sessionStorage.setItem(SESSION_AUTH_KEY, 'true');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [passcode]);
+
   const loginAdmin = useCallback(
     (attempt: string) => {
-      if (attempt.trim() === passcode) {
+      if (passcode === null || attempt.trim() === passcode) {
         setIsAdmin(true);
         try {
           window.sessionStorage.setItem(SESSION_AUTH_KEY, 'true');
@@ -183,8 +192,19 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     const trimmed = newPasscode.trim();
     if (!trimmed) return;
     setPasscode(trimmed);
+    setIsAdmin(true);
     try {
       window.localStorage.setItem(PASSCODE_STORAGE_KEY, trimmed);
+      window.sessionStorage.setItem(SESSION_AUTH_KEY, 'true');
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const clearAdminPasscode = useCallback(() => {
+    setPasscode(null);
+    try {
+      window.localStorage.removeItem(PASSCODE_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -508,10 +528,12 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       sports: state.sports,
       games: state.games,
       isAdmin,
-      isDefaultPasscode: passcode === DEFAULT_ADMIN_PASSCODE,
+      hasPasscode: passcode !== null,
       loginAdmin,
+      enterAdminDirect,
       logoutAdmin,
       updateAdminPasscode,
+      clearAdminPasscode,
       addGame,
       updateGame,
       deleteGame,
@@ -540,8 +562,10 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       isAdmin,
       passcode,
       loginAdmin,
+      enterAdminDirect,
       logoutAdmin,
       updateAdminPasscode,
+      clearAdminPasscode,
       addGame,
       updateGame,
       deleteGame,
