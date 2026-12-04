@@ -10,6 +10,7 @@ import {
   formatOrdinal,
   formatRecord,
   formatWinPct,
+  getTeamLeadersLabel,
 } from '../lib/format';
 import { computeOverallStandings, getSportById } from '../lib/standings';
 
@@ -25,14 +26,14 @@ export function TeamsDirectoryPage() {
       <div className="mb-8 flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div>
           <span className="text-xs font-bold tracking-wider text-[#C81E32] uppercase">
-            {config.season} Roster & Standings
+            {config.season} Houses &amp; Standings
           </span>
           <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight text-slate-950 uppercase">
             Intramural Teams
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
-            Select any team to inspect their full multi-sport schedule, filter upcoming
-            games or past results by sport, and review their per-sport rankings.
+            Select any house to inspect its full multi-sport schedule, per-sport
+            rankings, and complete house roster.
           </p>
         </div>
 
@@ -52,6 +53,7 @@ export function TeamsDirectoryPage() {
           const bestSportRow = row.bestSportId
             ? row.sportStandings[row.bestSportId]
             : undefined;
+          const leadersLabel = getTeamLeadersLabel(row.team);
 
           return (
             <div
@@ -65,27 +67,31 @@ export function TeamsDirectoryPage() {
 
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
                     <TeamBadge team={row.team} size="lg" />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <RankBadge rank={row.rank} isTied={row.isTiedRank} size="sm" />
                         <Link
                           to={`/teams/${row.teamId}`}
-                          className="truncate font-display text-2xl font-extrabold tracking-tight text-slate-950 uppercase hover:text-[#C81E32]"
+                          className="truncate font-display text-2xl leading-none font-extrabold tracking-tight text-slate-950 uppercase hover:text-[#C81E32]"
                         >
                           {row.team.name}
                         </Link>
                       </div>
-                      <div className="mt-0.5 text-xs font-medium text-slate-500">
-                        {row.team.affiliation}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span>Captain: {row.team.captain}</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Users className="h-3.5 w-3.5" />
-                          {row.team.memberCount} players
+                      <div className="mt-1 flex items-center gap-2 text-xs font-medium text-slate-500">
+                        <span className="truncate">{row.team.affiliation}</span>
+                        <span className="text-slate-300">·</span>
+                        <span className="inline-flex shrink-0 items-center gap-1 text-slate-500">
+                          <Users className="h-3.5 w-3.5 text-slate-400" />
+                          {row.team.roster.length} members
                         </span>
+                      </div>
+                      <div
+                        className="mt-0.5 truncate text-xs text-slate-400"
+                        title={`Leaders: ${leadersLabel}`}
+                      >
+                        Leaders: {leadersLabel}
                       </div>
                     </div>
                   </div>
@@ -167,12 +173,12 @@ export function TeamsDirectoryPage() {
                   })}
                 </div>
 
-                <div className="mt-5 pt-1">
+                <div className="mt-auto pt-5">
                   <Link
                     to={`/teams/${row.teamId}`}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#C81E32]"
                   >
-                    <span>View Team Schedule & Rankings</span>
+                    <span>View Schedule, Rankings &amp; Roster</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>

@@ -1,4 +1,5 @@
 import { LEAGUE_CONFIG } from '../data/leagueData';
+import type { Team } from '../types/league';
 
 const SHORT_DATE_FMT = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
@@ -78,4 +79,12 @@ export function formatOrdinal(rank: number, isTied = false): string {
 
 export function formatCupPoints(pts: number): string {
   return Number.isInteger(pts) ? `${pts}` : pts.toFixed(1);
+}
+
+export function getTeamLeadersLabel(team: Team): string {
+  const leaders = team.roster.filter((m) => m.role === 'House Leader');
+  if (leaders.length > 0) {
+    return leaders.map((l) => `${l.firstName} ${l.lastName}`).join(', ');
+  }
+  return team.captain;
 }

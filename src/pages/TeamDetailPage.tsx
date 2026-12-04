@@ -21,6 +21,7 @@ import {
   formatRecord,
   formatSignedNumber,
   formatWinPct,
+  getTeamLeadersLabel,
 } from '../lib/format';
 import {
   compareGamesChronological,
@@ -170,7 +171,7 @@ export function TeamDetailPage() {
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-medium text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
                     <User className="h-3.5 w-3.5 text-slate-400" />
-                    Leaders: <strong className="text-slate-700">{team.captain}</strong>
+                    Leaders: <strong className="text-slate-700">{getTeamLeadersLabel(team)}</strong>
                   </span>
                   <button
                     type="button"
