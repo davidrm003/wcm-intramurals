@@ -1,6 +1,6 @@
 import { Calendar, Clock, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { LEAGUE_CONFIG } from '../data/leagueData';
+import { useLeague } from '../context/LeagueContext';
 import { formatGameDate, formatGameTime } from '../lib/format';
 import { getGameOutcomeForTeam, getSportById, getTeamById } from '../lib/standings';
 import type { Game } from '../types/league';
@@ -20,14 +20,15 @@ export function GameCard({
   highlightTeamId,
   compact = false,
 }: GameCardProps) {
-  const sport = getSportById(game.sportId);
-  const homeTeam = getTeamById(game.homeTeamId);
-  const awayTeam = getTeamById(game.awayTeamId);
+  const { config, sports, teams } = useLeague();
+  const sport = getSportById(game.sportId, sports);
+  const homeTeam = getTeamById(game.homeTeamId, teams);
+  const awayTeam = getTeamById(game.awayTeamId, teams);
 
   if (!sport || !homeTeam || !awayTeam) return null;
 
   const isCompleted = game.status === 'completed';
-  const isToday = game.date === LEAGUE_CONFIG.asOfDate;
+  const isToday = game.date === config.asOfDate;
   const homeWon =
     isCompleted &&
     game.homeScore !== undefined &&
@@ -43,7 +44,7 @@ export function GameCard({
 
   return (
     <div
-      className={`group rounded-xl border border-slate-200/90 bg-white transition-all hover:border-slate-300 hover:shadow-sm ${
+      className={`group overflow-hidden rounded-xl border border-slate-200/90 bg-white transition-all hover:border-slate-300 hover:shadow-sm ${
         compact ? 'p-3.5' : 'p-4'
       }`}
     >
@@ -66,7 +67,7 @@ export function GameCard({
 
           <span className="inline-flex items-center gap-1 font-medium text-slate-600">
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            {formatGameDate(game.date)}
+            {formatGameDate(game.date, config.asOfDate)}
           </span>
           <span className="inline-flex items-center gap-1 font-medium text-slate-500">
             <Clock className="h-3.5 w-3.5 text-slate-400" />

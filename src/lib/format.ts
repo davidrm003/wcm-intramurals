@@ -13,19 +13,21 @@ const MONTH_DAY_FMT = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-export function formatGameDate(isoDate: string): string {
+export function formatGameDate(isoDate: string, asOfDate = LEAGUE_CONFIG.asOfDate): string {
   const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return isoDate;
   const dt = new Date(Date.UTC(y, m - 1, d));
-  if (isoDate === LEAGUE_CONFIG.asOfDate) {
+  if (isoDate === asOfDate) {
     return `Today · ${MONTH_DAY_FMT.format(dt)}`;
   }
   return SHORT_DATE_FMT.format(dt);
 }
 
-export function formatCompactDate(isoDate: string): string {
+export function formatCompactDate(isoDate: string, asOfDate = LEAGUE_CONFIG.asOfDate): string {
   const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return isoDate;
   const dt = new Date(Date.UTC(y, m - 1, d));
-  if (isoDate === LEAGUE_CONFIG.asOfDate) {
+  if (isoDate === asOfDate) {
     return 'Today';
   }
   return MONTH_DAY_FMT.format(dt);
@@ -34,9 +36,10 @@ export function formatCompactDate(isoDate: string): string {
 export function formatGameTime(time24: string): string {
   const [hStr, mStr] = time24.split(':');
   const hour = Number(hStr);
+  if (Number.isNaN(hour)) return time24;
   const suffix = hour >= 12 ? 'PM' : 'AM';
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `${hour12}:${mStr} ${suffix}`;
+  return `${hour12}:${mStr ?? '00'} ${suffix}`;
 }
 
 export function formatRecord(wins: number, losses: number, ties: number, showTies = true): string {

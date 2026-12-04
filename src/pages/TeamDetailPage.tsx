@@ -13,7 +13,7 @@ import { GameCard } from '../components/GameCard';
 import { RankBadge } from '../components/RankBadge';
 import { SportIcon } from '../components/SportIcon';
 import { TeamBadge } from '../components/TeamBadge';
-import { GAMES, LEAGUE_CONFIG, SPORTS, TEAMS } from '../data/leagueData';
+import { useLeague } from '../context/LeagueContext';
 import {
   formatCupPoints,
   formatOrdinal,
@@ -35,15 +35,19 @@ type StatusFilter = 'all' | 'upcoming' | 'completed';
 
 export function TeamDetailPage() {
   const { teamId } = useParams<{ teamId: string }>();
+  const { config, teams, sports, games } = useLeague();
   const [sportFilter, setSportFilter] = useState<'all' | SportId>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
-  const overallStandings = useMemo(() => computeOverallStandings(), []);
+  const overallStandings = useMemo(
+    () => computeOverallStandings(teams, sports, games, config.cupPointsByRank),
+    [teams, sports, games, config.cupPointsByRank]
+  );
   const teamStanding = overallStandings.find((r) => r.teamId === teamId);
 
   const allTeamGames = useMemo(
-    () => (teamId ? getTeamGames(teamId, GAMES) : []),
-    [teamId]
+    () => (teamId ? getTeamGames(teamId, games) : []),
+    [teamId, games]
   );
 
   const filteredBySport = useMemo(
@@ -104,14 +108,18 @@ export function TeamDetailPage() {
   }
 
   const { team } = teamStanding;
-  const bestSport = getSportById(teamStanding.bestSportId);
-  const bestSportStanding = teamStanding.sportStandings[teamStanding.bestSportId];
+  const bestSport = teamStanding.bestSportId
+    ? getSportById(teamStanding.bestSportId, sports)
+    : undefined;
+  const bestSportStanding = teamStanding.bestSportId
+    ? teamStanding.sportStandings[teamStanding.bestSportId]
+    : undefined;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       {/* Team Switcher Pill Strip */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-1">
-        {TEAMS.map((t) => {
+        {teams.map((t) => {
           const active = t.id === team.id;
           return (
             <Link
@@ -176,7 +184,7 @@ export function TeamDetailPage() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-auto">
               <div className="rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200/70">
                 <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                  {LEAGUE_CONFIG.cupName}
+                  {config.cupName}
                 </div>
                 <div className="mt-1 font-display text-2xl leading-none font-extrabold text-slate-950 tabular-nums">
                   {formatCupPoints(teamStanding.totalCupPoints)}
@@ -211,12 +219,14 @@ export function TeamDetailPage() {
                   Best Sport
                 </div>
                 <div className="mt-1 truncate text-sm font-bold text-slate-900">
-                  {bestSport?.shortName}
+                  {bestSport?.shortName ?? '—'}
                 </div>
-                <div className="text-[11px] font-bold text-amber-700">
-                  {formatOrdinal(bestSportStanding.rank, bestSportStanding.isTiedRank)} ·{' '}
-                  {formatCupPoints(bestSportStanding.cupPoints)}p
-                </div>
+                {bestSportStanding && (
+                  <div className="text-[11px] font-bold text-amber-700">
+                    {formatOrdinal(bestSportStanding.rank, bestSportStanding.isTiedRank)} ·{' '}
+                    {formatCupPoints(bestSportStanding.cupPoints)}p
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -249,8 +259,9 @@ export function TeamDetailPage() {
         </div>
 
         <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {SPORTS.map((sport) => {
+          {sports.map((sport) => {
             const s = teamStanding.sportStandings[sport.id];
+            if (!s) return null;
             const isSelected = sportFilter === sport.id;
 
             return (
@@ -354,8 +365,8 @@ export function TeamDetailPage() {
             </h2>
             <p className="mt-0.5 text-sm text-slate-500">
               {sportFilter === 'all'
-                ? 'All 6 sports combined'
-                : `Filtered to ${getSportById(sportFilter)?.name}`}{' '}
+                ? `All ${sports.length} sports combined`
+                : `Filtered to ${getSportById(sportFilter, sports)?.name ?? sportFilter}`}{' '}
               · {upcomingGames.length} upcoming · {completedGames.length} completed (
               {formatRecord(
                 filteredCompletedRecord.w,
@@ -404,7 +415,7 @@ export function TeamDetailPage() {
           >
             All Sports ({allTeamGames.length})
           </button>
-          {SPORTS.map((sport) => {
+          {sports.map((sport) => {
             const count = allTeamGames.filter((g) => g.sportId === sport.id).length;
             const active = sportFilter === sport.id;
             return (
@@ -484,7 +495,7 @@ export function TeamDetailPage() {
           <div className="flex items-center gap-3">
             <Trophy className="h-5 w-5 text-amber-500" />
             <span className="text-sm font-semibold text-slate-700">
-              See how {team.name} compares in the overall {LEAGUE_CONFIG.cupName} standings.
+              See how {team.name} compares in the overall {config.cupName} standings.
             </span>
           </div>
           <Link

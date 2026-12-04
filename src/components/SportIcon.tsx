@@ -68,5 +68,12 @@ export function SportIcon({ sportId, className = 'h-5 w-5' }: SportIconProps) {
           <path d="M12.2 8.8c1.4.4 2.5 1.5 2.9 2.9" />
         </svg>
       );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7l1.5 3.2 3.5.4-2.6 2.3.7 3.4L12 14.6l-3.1 1.7.7-3.4-2.6-2.3 3.5-.4L12 7z" />
+        </svg>
+      );
   }
 }

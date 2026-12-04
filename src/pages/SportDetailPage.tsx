@@ -6,9 +6,10 @@ import { GameCard } from '../components/GameCard';
 import { RankBadge } from '../components/RankBadge';
 import { SportIcon } from '../components/SportIcon';
 import { TeamBadge } from '../components/TeamBadge';
-import { GAMES, SPORTS, TEAMS } from '../data/leagueData';
+import { useLeague } from '../context/LeagueContext';
 import {
   formatCupPoints,
+  formatOrdinal,
   formatSignedNumber,
   formatWinPct,
 } from '../lib/format';
@@ -16,6 +17,7 @@ import {
   compareGamesChronological,
   compareGamesReverseChronological,
   computeSportStandings,
+  getEffectiveCupPoints,
   getSportById,
 } from '../lib/standings';
 
@@ -23,19 +25,23 @@ type ScheduleFilter = 'all' | 'upcoming' | 'completed';
 
 export function SportDetailPage() {
   const { sportId } = useParams<{ sportId: string }>();
-  const sport = getSportById(sportId ?? '');
+  const { config, teams, sports, games } = useLeague();
+  const sport = getSportById(sportId ?? '', sports);
 
   const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>('all');
   const [teamFilter, setTeamFilter] = useState<string>('all');
 
   const standings = useMemo(
-    () => (sport ? computeSportStandings(sport) : []),
-    [sport]
+    () =>
+      sport
+        ? computeSportStandings(sport, teams, games, config.cupPointsByRank)
+        : [],
+    [sport, teams, games, config.cupPointsByRank]
   );
 
   const sportGames = useMemo(
-    () => (sport ? GAMES.filter((g) => g.sportId === sport.id) : []),
-    [sport]
+    () => (sport ? games.filter((g) => g.sportId === sport.id) : []),
+    [sport, games]
   );
 
   const upcomingGames = useMemo(
@@ -87,12 +93,16 @@ export function SportDetailPage() {
 
   const totalCompleted = sportGames.filter((g) => g.status === 'completed').length;
   const totalUpcoming = sportGames.length - totalCompleted;
+  const effectiveCupTiers = getEffectiveCupPoints(sport, config.cupPointsByRank);
+  const hasCustomTiers = Boolean(
+    sport.cupPointsByRank && sport.cupPointsByRank.length > 0
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       {/* Sport Switcher Pill Bar */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-1">
-        {SPORTS.map((s) => {
+        {sports.map((s) => {
           const active = s.id === sport.id;
           return (
             <Link
@@ -140,6 +150,11 @@ export function SportDetailPage() {
                   <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
                     {sport.format}
                   </span>
+                  {hasCustomTiers && (
+                    <span className="rounded-md bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200/70">
+                      Custom Cup Points
+                    </span>
+                  )}
                 </div>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
                   {sport.description}
@@ -181,6 +196,22 @@ export function SportDetailPage() {
               </div>
             </div>
           </div>
+
+          {/* Cup Point Tiers Strip */}
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+            <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              {config.cupName} Value:
+            </span>
+            {effectiveCupTiers.slice(0, teams.length).map((pts, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 rounded bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200/70 tabular-nums"
+              >
+                <span className="text-slate-400">{formatOrdinal(i + 1)}</span>
+                <span>{pts}</span>
+              </span>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -210,8 +241,8 @@ export function SportDetailPage() {
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                  <th className="py-3.5 pl-5 pr-2 w-14">Rank</th>
-                  <th className="py-3.5 px-3 min-w-[190px]">Team</th>
+                  <th className="w-14 py-3.5 pl-5 pr-2">Rank</th>
+                  <th className="min-w-[190px] py-3.5 px-3">Team</th>
                   <th className="py-3.5 px-2.5 text-center">GP</th>
                   <th className="py-3.5 px-2.5 text-center">W</th>
                   <th className="py-3.5 px-2.5 text-center">L</th>
@@ -230,7 +261,7 @@ export function SportDetailPage() {
                     {sport.statLabels.diffLabel}
                   </th>
                   <th className="py-3.5 px-2.5 text-center">Streak</th>
-                  <th className="py-3.5 px-2.5 text-center hidden md:table-cell">Form</th>
+                  <th className="hidden py-3.5 px-2.5 text-center md:table-cell">Form</th>
                   <th className="py-3.5 pl-2.5 pr-5 text-right">Cup Pts</th>
                 </tr>
               </thead>
@@ -387,7 +418,7 @@ export function SportDetailPage() {
                 className="bg-transparent pr-1 font-semibold text-slate-800 focus:outline-none"
               >
                 <option value="all">All Teams</option>
-                {TEAMS.map((t) => (
+                {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>

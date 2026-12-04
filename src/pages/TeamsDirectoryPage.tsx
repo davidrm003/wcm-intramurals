@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { FormPills } from '../components/FormPills';
 import { RankBadge } from '../components/RankBadge';
 import { TeamBadge } from '../components/TeamBadge';
-import { LEAGUE_CONFIG, SPORTS } from '../data/leagueData';
+import { useLeague } from '../context/LeagueContext';
 import {
   formatCupPoints,
   formatOrdinal,
@@ -14,14 +14,18 @@ import {
 import { computeOverallStandings, getSportById } from '../lib/standings';
 
 export function TeamsDirectoryPage() {
-  const standings = useMemo(() => computeOverallStandings(), []);
+  const { config, teams, sports, games } = useLeague();
+  const standings = useMemo(
+    () => computeOverallStandings(teams, sports, games, config.cupPointsByRank),
+    [teams, sports, games, config.cupPointsByRank]
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div>
           <span className="text-xs font-bold tracking-wider text-[#C81E32] uppercase">
-            {LEAGUE_CONFIG.season} Roster & Standings
+            {config.season} Roster & Standings
           </span>
           <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight text-slate-950 uppercase">
             Intramural Teams
@@ -42,8 +46,12 @@ export function TeamsDirectoryPage() {
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-2">
         {standings.map((row) => {
-          const bestSport = getSportById(row.bestSportId);
-          const bestSportRow = row.sportStandings[row.bestSportId];
+          const bestSport = row.bestSportId
+            ? getSportById(row.bestSportId, sports)
+            : undefined;
+          const bestSportRow = row.bestSportId
+            ? row.sportStandings[row.bestSportId]
+            : undefined;
 
           return (
             <div
@@ -111,12 +119,14 @@ export function TeamsDirectoryPage() {
                       Best Sport
                     </div>
                     <div className="mt-0.5 truncate text-sm font-bold text-slate-900">
-                      {bestSport?.name}
+                      {bestSport?.name ?? '—'}
                     </div>
-                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
-                      <Trophy className="h-3 w-3" />
-                      {formatOrdinal(bestSportRow.rank, bestSportRow.isTiedRank)}
-                    </div>
+                    {bestSportRow && (
+                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                        <Trophy className="h-3 w-3" />
+                        {formatOrdinal(bestSportRow.rank, bestSportRow.isTiedRank)}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-col items-end justify-between">
@@ -129,8 +139,9 @@ export function TeamsDirectoryPage() {
 
                 {/* Compact Per-Sport Placements */}
                 <div className="mt-3.5 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-                  {SPORTS.map((sport) => {
+                  {sports.map((sport) => {
                     const s = row.sportStandings[sport.id];
+                    if (!s) return null;
                     return (
                       <Link
                         key={sport.id}

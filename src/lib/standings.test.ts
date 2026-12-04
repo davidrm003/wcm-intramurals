@@ -85,4 +85,23 @@ describe('standings calculations', () => {
     expect(tiedStandings[0].cupPoints).toBe(90);
     expect(tiedStandings[1].cupPoints).toBe(90);
   });
+
+  it('respects per-sport custom Cup point overrides when computing sport and overall standings', () => {
+    const customSports = SPORTS.map((s) =>
+      s.id === 'basketball'
+        ? { ...s, cupPointsByRank: [150, 120, 95, 75, 55, 40, 25, 10] }
+        : s
+    );
+    const bbStandings = computeSportStandings(customSports[0], TEAMS, GAMES);
+    expect(bbStandings[0].cupPoints).toBe(150);
+    expect(bbStandings[1].cupPoints).toBe(120);
+
+    const overallDefault = computeOverallStandings(TEAMS, SPORTS, GAMES);
+    const overallCustom = computeOverallStandings(TEAMS, customSports, GAMES);
+
+    const bbWinnerId = bbStandings[0].teamId;
+    const defaultRow = overallDefault.find((r) => r.teamId === bbWinnerId)!;
+    const customRow = overallCustom.find((r) => r.teamId === bbWinnerId)!;
+    expect(customRow.totalCupPoints - defaultRow.totalCupPoints).toBe(50);
+  });
 });

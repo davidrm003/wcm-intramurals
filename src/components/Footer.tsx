@@ -1,7 +1,10 @@
+import { Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { LEAGUE_CONFIG, SPORTS, TEAMS } from '../data/leagueData';
+import { useLeague } from '../context/LeagueContext';
 
 export function Footer() {
+  const { config, sports, teams } = useLeague();
+
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -12,12 +15,12 @@ export function Footer() {
                 WCM
               </span>
               <span className="font-display text-lg font-extrabold tracking-tight text-slate-900 uppercase">
-                {LEAGUE_CONFIG.name}
+                {config.name}
               </span>
             </div>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-500">
-              {LEAGUE_CONFIG.schoolDescription}. Standings, schedules, and{' '}
-              {LEAGUE_CONFIG.cupName} points are computed live from official match results.
+              {config.schoolDescription}. Standings, schedules, and {config.cupName}{' '}
+              points are computed live from official match results.
             </p>
           </div>
 
@@ -26,7 +29,7 @@ export function Footer() {
               Active Sports
             </h3>
             <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              {SPORTS.map((sport) => (
+              {sports.map((sport) => (
                 <Link
                   key={sport.id}
                   to={`/sports/${sport.id}`}
@@ -43,7 +46,7 @@ export function Footer() {
               League Teams
             </h3>
             <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              {TEAMS.map((team) => (
+              {teams.map((team) => (
                 <Link
                   key={team.id}
                   to={`/teams/${team.id}`}
@@ -62,9 +65,15 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-slate-100 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
           <span>
-            {LEAGUE_CONFIG.name} · {LEAGUE_CONFIG.season} Season
+            {config.name} · {config.season} Season
           </span>
-          <span>Sample league dataset · Update src/data/leagueData.ts to customize</span>
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-1.5 font-semibold text-slate-500 transition-colors hover:text-[#C81E32]"
+          >
+            <Lock className="h-3 w-3" />
+            <span>Commissioner Admin Portal</span>
+          </Link>
         </div>
       </div>
     </footer>

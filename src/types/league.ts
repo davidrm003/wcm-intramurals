@@ -1,10 +1,4 @@
-export type SportId =
-  | 'basketball'
-  | 'soccer'
-  | 'volleyball'
-  | 'flag-football'
-  | 'pickleball'
-  | 'dodgeball';
+export type SportId = string;
 
 export interface LeagueConfig {
   name: string;
@@ -51,6 +45,8 @@ export interface Sport {
   statLabels: SportStatLabels;
   accentColor: string;
   description: string;
+  /** Optional per-sport override for Commissioner's Cup points awarded by finish rank (1st, 2nd, ...). */
+  cupPointsByRank?: number[];
 }
 
 export type GameStatus = 'completed' | 'upcoming';
@@ -104,6 +100,13 @@ export interface OverallTeamStanding {
   totalTies: number;
   overallWinPct: number;
   sportStandings: Record<SportId, SportTeamStanding>;
-  bestSportId: SportId;
+  bestSportId: SportId | null;
   recentForm: GameOutcome[];
+}
+
+export interface LeagueState {
+  config: LeagueConfig;
+  teams: Team[];
+  sports: Sport[];
+  games: Game[];
 }

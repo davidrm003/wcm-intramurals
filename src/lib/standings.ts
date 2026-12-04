@@ -29,6 +29,15 @@ export function getSportById(sportId: string, sports: Sport[] = SPORTS): Sport |
   return sports.find((s) => s.id === sportId);
 }
 
+export function getEffectiveCupPoints(
+  sport: Sport,
+  defaultCupPointsByRank: number[] = LEAGUE_CONFIG.cupPointsByRank
+): number[] {
+  return sport.cupPointsByRank && sport.cupPointsByRank.length > 0
+    ? sport.cupPointsByRank
+    : defaultCupPointsByRank;
+}
+
 function computeStreak(results: GameOutcome[]): string {
   if (results.length === 0) return '—';
   const latest = results[results.length - 1];
@@ -71,8 +80,9 @@ export function computeSportStandings(
   sport: Sport,
   teams: Team[] = TEAMS,
   games: Game[] = GAMES,
-  cupPointsByRank: number[] = LEAGUE_CONFIG.cupPointsByRank
+  defaultCupPointsByRank: number[] = LEAGUE_CONFIG.cupPointsByRank
 ): SportTeamStanding[] {
+  const cupPointsTable = getEffectiveCupPoints(sport, defaultCupPointsByRank);
   const sportGames = games
     .filter((g) => g.sportId === sport.id && g.status === 'completed')
     .sort(compareGamesChronological);
@@ -177,7 +187,7 @@ export function computeSportStandings(
     const groupSize = end - idx;
     let totalGroupCupPts = 0;
     for (let pos = idx; pos < end; pos++) {
-      totalGroupCupPts += cupPointsByRank[pos] ?? 0;
+      totalGroupCupPts += cupPointsTable[pos] ?? 0;
     }
     const splitCupPts = Math.round((totalGroupCupPts / groupSize) * 10) / 10;
 
@@ -196,11 +206,12 @@ export function computeSportStandings(
 export function computeAllSportStandings(
   sports: Sport[] = SPORTS,
   teams: Team[] = TEAMS,
-  games: Game[] = GAMES
+  games: Game[] = GAMES,
+  defaultCupPointsByRank: number[] = LEAGUE_CONFIG.cupPointsByRank
 ): Record<SportId, SportTeamStanding[]> {
-  const result = {} as Record<SportId, SportTeamStanding[]>;
+  const result: Record<SportId, SportTeamStanding[]> = {};
   for (const sport of sports) {
-    result[sport.id] = computeSportStandings(sport, teams, games);
+    result[sport.id] = computeSportStandings(sport, teams, games, defaultCupPointsByRank);
   }
   return result;
 }
@@ -208,26 +219,28 @@ export function computeAllSportStandings(
 export function computeOverallStandings(
   teams: Team[] = TEAMS,
   sports: Sport[] = SPORTS,
-  games: Game[] = GAMES
+  games: Game[] = GAMES,
+  defaultCupPointsByRank: number[] = LEAGUE_CONFIG.cupPointsByRank
 ): OverallTeamStanding[] {
-  const bySport = computeAllSportStandings(sports, teams, games);
+  const bySport = computeAllSportStandings(sports, teams, games, defaultCupPointsByRank);
   const completedChronological = games
     .filter((g) => g.status === 'completed')
     .sort(compareGamesChronological);
 
   const rows: OverallTeamStanding[] = teams.map((team) => {
-    const sportStandings = {} as Record<SportId, SportTeamStanding>;
+    const sportStandings: Record<SportId, SportTeamStanding> = {};
     let totalCupPoints = 0;
     let totalGamesPlayed = 0;
     let totalWins = 0;
     let totalLosses = 0;
     let totalTies = 0;
-    let bestSportId: SportId = sports[0].id;
+    let bestSportId: SportId | null = sports[0]?.id ?? null;
     let bestSportRank = Number.POSITIVE_INFINITY;
     let bestSportCupPts = -1;
 
     for (const sport of sports) {
-      const standing = bySport[sport.id].find((r) => r.teamId === team.id)!;
+      const standing = bySport[sport.id]?.find((r) => r.teamId === team.id);
+      if (!standing) continue;
       sportStandings[sport.id] = standing;
       totalCupPoints += standing.cupPoints;
       totalGamesPlayed += standing.gamesPlayed;

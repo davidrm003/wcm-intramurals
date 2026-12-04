@@ -2,7 +2,7 @@ import { CalendarDays, Filter, RotateCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { GameCard } from '../components/GameCard';
 import { SportIcon } from '../components/SportIcon';
-import { GAMES, LEAGUE_CONFIG, SPORTS, TEAMS } from '../data/leagueData';
+import { useLeague } from '../context/LeagueContext';
 import { formatGameDate } from '../lib/format';
 import {
   compareGamesChronological,
@@ -13,12 +13,13 @@ import type { Game, SportId } from '../types/league';
 type StatusTab = 'upcoming' | 'completed' | 'all';
 
 export function SchedulePage() {
+  const { config, teams, sports, games } = useLeague();
   const [status, setStatus] = useState<StatusTab>('upcoming');
   const [sportId, setSportId] = useState<'all' | SportId>('all');
   const [teamId, setTeamId] = useState<string>('all');
 
   const filteredGames = useMemo(() => {
-    const list = GAMES.filter((g) => {
+    const list = games.filter((g) => {
       if (status !== 'all' && g.status !== status) return false;
       if (sportId !== 'all' && g.sportId !== sportId) return false;
       if (teamId !== 'all' && g.homeTeamId !== teamId && g.awayTeamId !== teamId) {
@@ -31,7 +32,7 @@ export function SchedulePage() {
       return [...list].sort(compareGamesReverseChronological);
     }
     return [...list].sort(compareGamesChronological);
-  }, [status, sportId, teamId]);
+  }, [games, status, sportId, teamId]);
 
   const groupedByDate = useMemo(() => {
     const groups: { date: string; games: Game[] }[] = [];
@@ -53,14 +54,14 @@ export function SchedulePage() {
       <div className="mb-6 flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div>
           <span className="text-xs font-bold tracking-wider text-[#C81E32] uppercase">
-            {LEAGUE_CONFIG.season} Master Calendar
+            {config.season} Master Calendar
           </span>
           <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight text-slate-950 uppercase">
             Schedule & Scoreboard
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
             Browse every upcoming matchup and official final score across all{' '}
-            {SPORTS.length} intramural sports.
+            {sports.length} intramural sports.
           </p>
         </div>
 
@@ -103,7 +104,7 @@ export function SchedulePage() {
           >
             All Sports
           </button>
-          {SPORTS.map((s) => (
+          {sports.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -130,7 +131,7 @@ export function SchedulePage() {
               className="bg-transparent pr-1 font-semibold text-slate-800 focus:outline-none"
             >
               <option value="all">All Teams</option>
-              {TEAMS.map((t) => (
+              {teams.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
@@ -157,20 +158,20 @@ export function SchedulePage() {
       {/* Grouped Games */}
       {groupedByDate.length > 0 ? (
         <div className="space-y-8">
-          {groupedByDate.map(({ date, games }) => (
+          {groupedByDate.map(({ date, games: dayGames }) => (
             <section key={date}>
               <div className="mb-3 flex items-center gap-2 border-b border-slate-200/80 pb-2">
                 <CalendarDays className="h-4 w-4 text-[#C81E32]" />
                 <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 uppercase">
-                  {formatGameDate(date)}
+                  {formatGameDate(date, config.asOfDate)}
                 </h2>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500 tabular-nums">
-                  {games.length} {games.length === 1 ? 'game' : 'games'}
+                  {dayGames.length} {dayGames.length === 1 ? 'game' : 'games'}
                 </span>
               </div>
 
               <div className="grid gap-3.5 md:grid-cols-2">
-                {games.map((game) => (
+                {dayGames.map((game) => (
                   <GameCard
                     key={game.id}
                     game={game}

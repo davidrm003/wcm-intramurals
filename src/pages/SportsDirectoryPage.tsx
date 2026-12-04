@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { RankBadge } from '../components/RankBadge';
 import { SportIcon } from '../components/SportIcon';
 import { TeamBadge } from '../components/TeamBadge';
-import { GAMES, LEAGUE_CONFIG, SPORTS } from '../data/leagueData';
+import { useLeague } from '../context/LeagueContext';
 import {
   formatCompactDate,
   formatGameTime,
@@ -18,14 +18,18 @@ import {
 } from '../lib/standings';
 
 export function SportsDirectoryPage() {
-  const allStandings = useMemo(() => computeAllSportStandings(), []);
+  const { config, teams, sports, games } = useLeague();
+  const allStandings = useMemo(
+    () => computeAllSportStandings(sports, teams, games, config.cupPointsByRank),
+    [sports, teams, games, config.cupPointsByRank]
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div>
           <span className="text-xs font-bold tracking-wider text-[#C81E32] uppercase">
-            {LEAGUE_CONFIG.season} Sports Directory
+            {config.season} Sports Directory
           </span>
           <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight text-slate-950 uppercase">
             All Intramural Sports
@@ -45,16 +49,19 @@ export function SportsDirectoryPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {SPORTS.map((sport) => {
-          const standings = allStandings[sport.id];
+        {sports.map((sport) => {
+          const standings = allStandings[sport.id] ?? [];
           const topThree = standings.slice(0, 3);
-          const sportGames = GAMES.filter((g) => g.sportId === sport.id);
+          const sportGames = games.filter((g) => g.sportId === sport.id);
           const completedCount = sportGames.filter((g) => g.status === 'completed').length;
           const nextGame = sportGames
             .filter((g) => g.status === 'upcoming')
             .sort(compareGamesChronological)[0];
-          const nextHome = nextGame ? getTeamById(nextGame.homeTeamId) : undefined;
-          const nextAway = nextGame ? getTeamById(nextGame.awayTeamId) : undefined;
+          const nextHome = nextGame ? getTeamById(nextGame.homeTeamId, teams) : undefined;
+          const nextAway = nextGame ? getTeamById(nextGame.awayTeamId, teams) : undefined;
+          const hasCustomCupPts = Boolean(
+            sport.cupPointsByRank && sport.cupPointsByRank.length > 0
+          );
 
           return (
             <div
@@ -80,12 +87,19 @@ export function SportsDirectoryPage() {
                       <SportIcon sportId={sport.id} className="h-6 w-6" />
                     </span>
                     <div>
-                      <Link
-                        to={`/sports/${sport.id}`}
-                        className="font-display text-2xl font-extrabold tracking-tight text-slate-950 uppercase hover:text-[#C81E32]"
-                      >
-                        {sport.name}
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          to={`/sports/${sport.id}`}
+                          className="font-display text-2xl font-extrabold tracking-tight text-slate-950 uppercase hover:text-[#C81E32]"
+                        >
+                          {sport.name}
+                        </Link>
+                        {hasCustomCupPts && (
+                          <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 uppercase">
+                            Custom Cup Pts
+                          </span>
+                        )}
+                      </div>
                       <div className="text-xs font-semibold text-slate-500">
                         {sport.format} · {sport.scheduleCadence}
                       </div>
@@ -110,9 +124,7 @@ export function SportsDirectoryPage() {
                 <div className="mt-4 rounded-xl bg-slate-50/90 p-3 ring-1 ring-slate-200/60">
                   <div className="mb-2 flex items-center justify-between text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                     <span>Current Top 3</span>
-                    <span>
-                      Record · {sport.statLabels.diffLabel}
-                    </span>
+                    <span>Record · {sport.statLabels.diffLabel}</span>
                   </div>
                   <div className="space-y-2">
                     {topThree.map((row) => (
@@ -167,7 +179,8 @@ export function SportsDirectoryPage() {
                       </span>
                     </div>
                     <span className="shrink-0 font-medium text-slate-500">
-                      {formatCompactDate(nextGame.date)} · {formatGameTime(nextGame.time)}
+                      {formatCompactDate(nextGame.date, config.asOfDate)} ·{' '}
+                      {formatGameTime(nextGame.time)}
                     </span>
                   </div>
                 )}

@@ -8,6 +8,7 @@ A modern intramural sports league web app built for a ~300–400 person school c
 - **Sports Directory & Per-Sport Views (`/sports`, `/sports/:sportId`)**: Sport-specific standings (W-L-T, points, sport-appropriate differentials such as PF/PA, GF/GA/GD, Sets, Courts, or Rounds, streak, and Cup points) alongside filterable upcoming schedules and completed results.
 - **Team Directory & Multi-Sport Team Schedules (`/teams`, `/teams/:teamId`)**: View any team's overall standing, per-sport rankings breakdown, and full multi-sport schedule filterable by sport and status (`All`, `Upcoming`, `Completed`).
 - **Master Schedule & Scoreboard (`/schedule`)**: League-wide calendar and results filterable by status, sport, and team.
+- **Commissioner Admin Portal (`/admin`)**: Passcode-gated admin dashboard (default local passcode: `wcm-admin-2026`, configurable via `VITE_ADMIN_PASSCODE` or in Settings) to add/edit/delete games, quick-enter final scores, customize global and per-sport Commissioner's Cup point values by placement, manage teams and sports, and export/import JSON backups.
 
 ## Customizing League Data
 
