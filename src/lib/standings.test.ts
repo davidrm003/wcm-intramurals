@@ -79,6 +79,35 @@ describe('leagueData integrity', () => {
 
     expect(actualFirstYears).toEqual(expectedFirstYears);
 
+    const purple = TEAMS.find((t) => t.id === 'purple')!;
+    expect(purple.roster).toHaveLength(93);
+
+    const expectedPurpleFirstYears = [
+      'Kiran Abraham-Aggarwal',
+      'Priyanka Babu',
+      'Eesha Chakraborty',
+      'Chin Chin Choi',
+      'Wanying Dong',
+      'Faris Gomaa',
+      'Tara Ivic-Pavlicic',
+      'Srijan Kalva',
+      'Jessica Kim',
+      'Grant Lai',
+      'Kai-Lin Liu',
+      'Ethan McCarthy',
+      'Connor Purcell',
+      'Maureen Schwarz',
+      'Raveena Vij',
+      'Lucy Xu',
+    ].sort();
+
+    const actualPurpleFirstYears = purple.roster
+      .filter((m) => m.year === '1st Year')
+      .map((m) => `${m.firstName} ${m.lastName}`)
+      .sort();
+
+    expect(actualPurpleFirstYears).toEqual(expectedPurpleFirstYears);
+
     for (const team of TEAMS) {
       expect(team.roster.length).toBeGreaterThan(40);
       expect(team.memberCount).toBe(team.roster.length);

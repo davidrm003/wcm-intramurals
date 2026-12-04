@@ -96,7 +96,7 @@ export const TEAMS: Team[] = [
     abbreviation: 'PRP',
     color: '#7C3AED',
     lightBg: '#F5F3FF',
-    captain: 'Hannah Cho',
+    captain: 'Sarah Mansour, Pooja Lalwani, Ruth Jones',
     memberCount: INITIAL_ROSTERS.purple.length,
     affiliation: 'Purple House',
     motto: 'Outwork every rotation.',

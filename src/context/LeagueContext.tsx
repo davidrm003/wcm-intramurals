@@ -11,7 +11,7 @@ import type {
   Team,
 } from '../types/league';
 
-const STORAGE_KEY = 'wcm-intramurals:league-state:v3';
+const STORAGE_KEY = 'wcm-intramurals:league-state:v4';
 const PASSCODE_STORAGE_KEY = 'wcm-intramurals:admin-passcode:v1';
 const SESSION_AUTH_KEY = 'wcm-intramurals:admin-auth:v1';
 

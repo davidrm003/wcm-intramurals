@@ -29,6 +29,129 @@ const RED_HOUSE_LEADERS = new Set([
 
 const RED_HOUSE_ADMINS = new Set(['Annie McVeigh']);
 
+const PURPLE_FIRST_YEARS = new Set([
+  'Kiran Abraham-Aggarwal',
+  'Priyanka Babu',
+  'Eesha Chakraborty',
+  'Chin Chin Choi',
+  'Wanying Dong',
+  'Faris Gomaa',
+  'Tara Ivic-Pavlicic',
+  'Srijan Kalva',
+  'Jessica Kim',
+  'Grant Lai',
+  'Kai-Lin Liu',
+  'Ethan McCarthy',
+  'Connor Purcell',
+  'Maureen Schwarz',
+  'Raveena Vij',
+  'Lucy Xu',
+]);
+
+const PURPLE_HOUSE_LEADERS = new Set([
+  'Sarah Mansour',
+  'Pooja Lalwani',
+  'Ruth Jones',
+]);
+
+const PURPLE_HOUSE_ADMINS = new Set(['Daniel Markowitz']);
+
+const PURPLE_RAW_NAMES: [string, string][] = [
+  ['Kiran', 'Abraham-Aggarwal'],
+  ['Chukwuebuka', 'Achebe'],
+  ['Anisah', 'Alladeen'],
+  ['Paia', 'Amelio'],
+  ['Priyanka', 'Babu'],
+  ['Alexandra', 'Baker'],
+  ['Daniel', 'Barbakoff'],
+  ['Heather', 'Berman'],
+  ['Breiana', 'Campbell'],
+  ['Eesha', 'Chakraborty'],
+  ['Celine', 'Chen'],
+  ['Jacqueline', 'Cho'],
+  ['Chin Chin', 'Choi'],
+  ['Dan', 'Colombo'],
+  ['Bryce', 'Demopoulos'],
+  ['Wanying', 'Dong'],
+  ['Emily', 'Drysdale'],
+  ['Cecelia', 'Eggleston'],
+  ['Noelle', 'Eghbali'],
+  ['Eirene', 'Fithian'],
+  ['Robert', 'Freitag'],
+  ['Pranya', 'Gaddipati'],
+  ['Andrea', 'Garrido'],
+  ['Faris', 'Gomaa'],
+  ['Tonatiuh', 'Gonzalez'],
+  ['Amrit', 'Hingorani'],
+  ['Michelle', 'Ho'],
+  ['Yuhsin', 'Huang'],
+  ['Michael', 'Iskols'],
+  ['Tara', 'Ivic-Pavlicic'],
+  ['Ruth', 'Jones'],
+  ['Tara', 'Joseph'],
+  ['Srijan', 'Kalva'],
+  ['Isabella', 'Karabinas'],
+  ['Bryce', 'Katch'],
+  ['Shazain', 'Khan'],
+  ['Hyejin', 'Kim'],
+  ['Won Jun', 'Kim'],
+  ['Jessica', 'Kim'],
+  ['Grant', 'Lai'],
+  ['Pooja', 'Lalwani'],
+  ['Stanley', 'Lam'],
+  ['Courtney', 'Lee'],
+  ['Kirby', 'Leo'],
+  ['Wei', 'Li'],
+  ['Kai-Lin', 'Liu'],
+  ['Kelly', 'Long'],
+  ['Isabel', 'Lopez'],
+  ['Allen', 'Lu'],
+  ['Victor', 'Manon'],
+  ['Sarah', 'Mansour'],
+  ['Daniel', 'Markowitz'],
+  ['Ethan', 'McCarthy'],
+  ['Rachel', 'Mikofsky'],
+  ['Raul', 'Montes'],
+  ['Ernesto', 'Morfin Montes de Oca'],
+  ['Menaka', 'Narayanan'],
+  ['Errol', 'Nisbeth'],
+  ['Arsen', 'Omurzakov'],
+  ['Cristian', 'Ovies'],
+  ['Christopher', 'Padilla'],
+  ['Steven', 'Persaud'],
+  ['Benjamin', 'Persons'],
+  ['Stephanie', 'Pierre'],
+  ['Paulina', 'Przygonska'],
+  ['Connor', 'Purcell'],
+  ['Mariko', 'Ronan'],
+  ['Sydney', 'Roth'],
+  ['Nathaniel', 'Roy'],
+  ['Maureen', 'Schwarz'],
+  ['Daniel', 'Shaver'],
+  ['Jeffrey', 'Shi'],
+  ['Mark', 'Shilling'],
+  ['Ezra', 'Shimabenga'],
+  ['Diego', 'Sialer'],
+  ['Sarah', 'Soellner-Szwed'],
+  ['Miles', 'Spencer'],
+  ['Sarah', 'Stucky'],
+  ['Hannah', 'Swimm'],
+  ['Maisha', 'Uddin'],
+  ['Fernando', 'Vicente'],
+  ['Raveena', 'Vij'],
+  ['Jillian', 'Wachira'],
+  ['Adam', 'Wang'],
+  ['Grace', 'Xiang'],
+  ['Abigail', 'Xie'],
+  ['Lucy', 'Xu'],
+  ['Tim', 'Xu'],
+  ['Madeline', 'Young'],
+  ['Zachary', 'Zaroogian'],
+  ['Rebecca', 'Zhang'],
+  ['Constance', 'Zhou'],
+  ['Ashley', 'Zhu'],
+];
+
 const RED_RAW_NAMES: [string, string][] = [
   ['Mehrose', 'Ahmad'],
   ['Sorochi', 'Anyaibe'],
@@ -184,6 +307,30 @@ function buildRedHouseRoster(): RosterMember[] {
   });
 }
 
+function buildPurpleHouseRoster(): RosterMember[] {
+  return PURPLE_RAW_NAMES.map(([firstName, lastName], index) => {
+    const fullName = `${firstName} ${lastName}`;
+    const isFirstYear = PURPLE_FIRST_YEARS.has(fullName);
+    const role: RosterRole = PURPLE_HOUSE_LEADERS.has(fullName)
+      ? 'House Leader'
+      : PURPLE_HOUSE_ADMINS.has(fullName)
+        ? 'House Admin'
+        : 'Member';
+
+    const year: ClassYear = isFirstYear
+      ? '1st Year'
+      : UPPER_YEAR_POOL[deterministicHash(`purple-${fullName}`) % UPPER_YEAR_POOL.length];
+
+    return {
+      id: `purple-m-${index + 1}`,
+      firstName,
+      lastName,
+      year,
+      role,
+    };
+  });
+}
+
 const SAMPLE_FIRST_NAMES = [
   'Aarav', 'Abigail', 'Aidan', 'Aisha', 'Alana', 'Alec', 'Elena', 'Amara',
   'Ananya', 'Andre', 'Audrey', 'Benjamin', 'Bianca', 'Caleb', 'Camila', 'Carter',
@@ -307,5 +454,5 @@ export const INITIAL_ROSTERS: Record<string, RosterMember[]> = {
   yellow: buildSampleHouseRoster('yellow', 23, 56),
   green: buildSampleHouseRoster('green', 37, 60),
   blue: buildSampleHouseRoster('blue', 53, 61),
-  purple: buildSampleHouseRoster('purple', 71, 57),
+  purple: buildPurpleHouseRoster(),
 };
