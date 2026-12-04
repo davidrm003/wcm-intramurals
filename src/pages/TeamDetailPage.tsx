@@ -13,6 +13,7 @@ import { GameCard } from '../components/GameCard';
 import { RankBadge } from '../components/RankBadge';
 import { SportIcon } from '../components/SportIcon';
 import { TeamBadge } from '../components/TeamBadge';
+import { TeamRosterSection } from '../components/TeamRosterSection';
 import { useLeague } from '../context/LeagueContext';
 import {
   formatCupPoints,
@@ -32,10 +33,12 @@ import {
 import type { SportId } from '../types/league';
 
 type StatusFilter = 'all' | 'upcoming' | 'completed';
+type TeamViewTab = 'schedule' | 'roster';
 
 export function TeamDetailPage() {
   const { teamId } = useParams<{ teamId: string }>();
   const { config, teams, sports, games } = useLeague();
+  const [activeTab, setActiveTab] = useState<TeamViewTab>('schedule');
   const [sportFilter, setSportFilter] = useState<'all' | SportId>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
@@ -152,7 +155,7 @@ export function TeamDetailPage() {
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="flex items-start gap-4">
               <TeamBadge team={team} size="lg" />
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="font-display text-3xl leading-none font-extrabold tracking-tight text-slate-950 uppercase sm:text-4xl">
                     {team.name}
@@ -167,12 +170,16 @@ export function TeamDetailPage() {
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-medium text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
                     <User className="h-3.5 w-3.5 text-slate-400" />
-                    Captain: <strong className="text-slate-700">{team.captain}</strong>
+                    Leaders: <strong className="text-slate-700">{team.captain}</strong>
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="h-3.5 w-3.5 text-slate-400" />
-                    {team.memberCount} Rostered Athletes
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('roster')}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#C81E32] hover:underline"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    {team.roster.length} Rostered Members
+                  </button>
                   <span className="inline-flex items-center gap-1.5">
                     Last 5: <FormPills results={teamStanding.recentForm} />
                   </span>
@@ -181,7 +188,7 @@ export function TeamDetailPage() {
             </div>
 
             {/* KPI Tiles */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-auto">
+            <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:w-auto">
               <div className="rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200/70">
                 <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                   {config.cupName}
@@ -230,282 +237,316 @@ export function TeamDetailPage() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Per-Sport Rankings Breakdown */}
-      <section className="mt-8" aria-labelledby="team-sport-rankings-heading">
-        <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2
-              id="team-sport-rankings-heading"
-              className="font-display text-2xl font-extrabold tracking-tight text-slate-950 uppercase"
-            >
-              Per-Sport Standings Breakdown
-            </h2>
-            <p className="text-sm text-slate-500">
-              Click any sport card to filter the schedule below, or open the full sport table
-            </p>
-          </div>
-          {sportFilter !== 'all' && (
+          {/* Primary Section Tabs: Standings & Schedule | House Roster */}
+          <div className="mt-6 flex items-center gap-2 border-t border-slate-100 pt-4">
             <button
               type="button"
-              onClick={() => setSportFilter('all')}
-              className="text-xs font-semibold text-[#C81E32] hover:text-rose-800"
+              onClick={() => setActiveTab('schedule')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+                activeTab === 'schedule'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-950'
+              }`}
             >
-              Clear sport filter
+              <Calendar className="h-4 w-4" />
+              <span>Standings &amp; Schedule</span>
             </button>
-          )}
-        </div>
-
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {sports.map((sport) => {
-            const s = teamStanding.sportStandings[sport.id];
-            if (!s) return null;
-            const isSelected = sportFilter === sport.id;
-
-            return (
-              <div
-                key={sport.id}
-                className={`rounded-2xl border bg-white p-4 transition-all ${
-                  isSelected
-                    ? 'border-slate-900 ring-2 ring-slate-900/10 shadow-sm'
-                    : 'border-slate-200/90 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSportFilter((prev) => (prev === sport.id ? 'all' : sport.id))
-                    }
-                    className="flex items-center gap-2.5 text-left"
-                  >
-                    <span
-                      className="flex h-9 w-9 items-center justify-center rounded-lg"
-                      style={{
-                        backgroundColor: `${sport.accentColor}15`,
-                        color: sport.accentColor,
-                      }}
-                    >
-                      <SportIcon sportId={sport.id} className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <div className="font-display text-lg leading-tight font-extrabold text-slate-950 uppercase">
-                        {sport.name}
-                      </div>
-                      <div className="text-[11px] font-medium text-slate-400">
-                        {isSelected ? 'Filtering schedule' : 'Click to filter'}
-                      </div>
-                    </div>
-                  </button>
-
-                  <div className="flex items-center gap-1.5">
-                    <RankBadge rank={s.rank} isTied={s.isTiedRank} size="sm" />
-                    <Link
-                      to={`/sports/${sport.id}`}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                      title={`Open ${sport.name} full standings`}
-                      aria-label={`Open ${sport.name} full standings`}
-                    >
-                      <ArrowUpRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-xs tabular-nums">
-                  <div>
-                    <div className="text-[10px] font-semibold text-slate-400 uppercase">
-                      Record
-                    </div>
-                    <div className="mt-0.5 font-bold text-slate-900">
-                      {formatRecord(s.wins, s.losses, s.ties, sport.allowsTies)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] font-semibold text-slate-400 uppercase">
-                      {sport.statLabels.diffLabel}
-                    </div>
-                    <div
-                      className={`mt-0.5 font-bold ${
-                        s.differential > 0
-                          ? 'text-emerald-700'
-                          : s.differential < 0
-                            ? 'text-rose-600'
-                            : 'text-slate-600'
-                      }`}
-                    >
-                      {formatSignedNumber(s.differential)} {sport.statLabels.unitName}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[10px] font-semibold text-slate-400 uppercase">
-                      Cup Pts
-                    </div>
-                    <div className="mt-0.5 font-bold text-slate-900">
-                      +{formatCupPoints(s.cupPoints)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+            <button
+              type="button"
+              onClick={() => setActiveTab('roster')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+                activeTab === 'roster'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-950'
+              }`}
+            >
+              <Users className="h-4 w-4" />
+              <span>House Roster ({team.roster.length})</span>
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* Team Multi-Sport Schedule */}
-      <section className="mt-10" aria-labelledby="team-schedule-heading">
-        <div className="mb-5 flex flex-col justify-between gap-4 border-t border-slate-200 pt-8 sm:flex-row sm:items-end">
-          <div>
-            <h2
-              id="team-schedule-heading"
-              className="font-display text-2xl font-extrabold tracking-tight text-slate-950 uppercase sm:text-3xl"
-            >
-              {team.name} Full Schedule
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-500">
-              {sportFilter === 'all'
-                ? `All ${sports.length} sports combined`
-                : `Filtered to ${getSportById(sportFilter, sports)?.name ?? sportFilter}`}{' '}
-              · {upcomingGames.length} upcoming · {completedGames.length} completed (
-              {formatRecord(
-                filteredCompletedRecord.w,
-                filteredCompletedRecord.l,
-                filteredCompletedRecord.t
+      {activeTab === 'roster' ? (
+        <TeamRosterSection team={team} />
+      ) : (
+        <>
+          {/* Per-Sport Rankings Breakdown */}
+          <section className="mt-8" aria-labelledby="team-sport-rankings-heading">
+            <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2
+                  id="team-sport-rankings-heading"
+                  className="font-display text-2xl font-extrabold tracking-tight text-slate-950 uppercase"
+                >
+                  Per-Sport Standings Breakdown
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Click any sport card to filter the schedule below, or open the full sport table
+                </p>
+              </div>
+              {sportFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setSportFilter('all')}
+                  className="text-xs font-semibold text-[#C81E32] hover:text-rose-800"
+                >
+                  Clear sport filter
+                </button>
               )}
-              )
-            </p>
-          </div>
+            </div>
 
-          {/* Status Filter Segmented Control */}
-          <div className="inline-flex self-start rounded-xl border border-slate-200 bg-white p-1 sm:self-auto">
-            {(
-              [
-                { id: 'all', label: `All (${filteredBySport.length})` },
-                { id: 'upcoming', label: `Upcoming (${upcomingGames.length})` },
-                { id: 'completed', label: `Completed (${completedGames.length})` },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setStatusFilter(tab.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  statusFilter === tab.id
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-950'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {sports.map((sport) => {
+                const s = teamStanding.sportStandings[sport.id];
+                if (!s) return null;
+                const isSelected = sportFilter === sport.id;
 
-        {/* Sport Filter Pills */}
-        <div className="mb-6 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSportFilter('all')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              sportFilter === 'all'
-                ? 'bg-[#C81E32] text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-950'
-            }`}
-          >
-            All Sports ({allTeamGames.length})
-          </button>
-          {sports.map((sport) => {
-            const count = allTeamGames.filter((g) => g.sportId === sport.id).length;
-            const active = sportFilter === sport.id;
-            return (
+                return (
+                  <div
+                    key={sport.id}
+                    className={`rounded-2xl border bg-white p-4 transition-all ${
+                      isSelected
+                        ? 'border-slate-900 ring-2 ring-slate-900/10 shadow-sm'
+                        : 'border-slate-200/90 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSportFilter((prev) => (prev === sport.id ? 'all' : sport.id))
+                        }
+                        className="flex items-center gap-2.5 text-left"
+                      >
+                        <span
+                          className="flex h-9 w-9 items-center justify-center rounded-lg"
+                          style={{
+                            backgroundColor: `${sport.accentColor}15`,
+                            color: sport.accentColor,
+                          }}
+                        >
+                          <SportIcon sportId={sport.id} className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <div className="font-display text-lg leading-tight font-extrabold text-slate-950 uppercase">
+                            {sport.name}
+                          </div>
+                          <div className="text-[11px] font-medium text-slate-400">
+                            {isSelected ? 'Filtering schedule' : 'Click to filter'}
+                          </div>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        <RankBadge rank={s.rank} isTied={s.isTiedRank} size="sm" />
+                        <Link
+                          to={`/sports/${sport.id}`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                          title={`Open ${sport.name} full standings`}
+                          aria-label={`Open ${sport.name} full standings`}
+                        >
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-xs tabular-nums">
+                      <div>
+                        <div className="text-[10px] font-semibold text-slate-400 uppercase">
+                          Record
+                        </div>
+                        <div className="mt-0.5 font-bold text-slate-900">
+                          {formatRecord(s.wins, s.losses, s.ties, sport.allowsTies)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-semibold text-slate-400 uppercase">
+                          {sport.statLabels.diffLabel}
+                        </div>
+                        <div
+                          className={`mt-0.5 font-bold ${
+                            s.differential > 0
+                              ? 'text-emerald-700'
+                              : s.differential < 0
+                                ? 'text-rose-600'
+                                : 'text-slate-600'
+                          }`}
+                        >
+                          {formatSignedNumber(s.differential)} {sport.statLabels.unitName}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] font-semibold text-slate-400 uppercase">
+                          Cup Pts
+                        </div>
+                        <div className="mt-0.5 font-bold text-slate-900">
+                          +{formatCupPoints(s.cupPoints)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Team Multi-Sport Schedule */}
+          <section className="mt-10" aria-labelledby="team-schedule-heading">
+            <div className="mb-5 flex flex-col justify-between gap-4 border-t border-slate-200 pt-8 sm:flex-row sm:items-end">
+              <div>
+                <h2
+                  id="team-schedule-heading"
+                  className="font-display text-2xl font-extrabold tracking-tight text-slate-950 uppercase sm:text-3xl"
+                >
+                  {team.name} Full Schedule
+                </h2>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  {sportFilter === 'all'
+                    ? `All ${sports.length} sports combined`
+                    : `Filtered to ${getSportById(sportFilter, sports)?.name ?? sportFilter}`}{' '}
+                  · {upcomingGames.length} upcoming · {completedGames.length} completed (
+                  {formatRecord(
+                    filteredCompletedRecord.w,
+                    filteredCompletedRecord.l,
+                    filteredCompletedRecord.t
+                  )}
+                  )
+                </p>
+              </div>
+
+              {/* Status Filter Segmented Control */}
+              <div className="inline-flex self-start rounded-xl border border-slate-200 bg-white p-1 sm:self-auto">
+                {(
+                  [
+                    { id: 'all', label: `All (${filteredBySport.length})` },
+                    { id: 'upcoming', label: `Upcoming (${upcomingGames.length})` },
+                    { id: 'completed', label: `Completed (${completedGames.length})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      statusFilter === tab.id
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:text-slate-950'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Sport Filter Pills */}
+            <div className="mb-6 flex flex-wrap items-center gap-2">
               <button
-                key={sport.id}
                 type="button"
-                onClick={() => setSportFilter(sport.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  active
+                onClick={() => setSportFilter('all')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  sportFilter === 'all'
                     ? 'bg-[#C81E32] text-white'
                     : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-950'
                 }`}
               >
-                <SportIcon sportId={sport.id} className="h-3.5 w-3.5" />
-                <span>{sport.name}</span>
-                <span className={active ? 'text-rose-200' : 'text-slate-400'}>
-                  ({count})
-                </span>
+                All Sports ({allTeamGames.length})
               </button>
-            );
-          })}
-        </div>
+              {sports.map((sport) => {
+                const count = allTeamGames.filter((g) => g.sportId === sport.id).length;
+                const active = sportFilter === sport.id;
+                return (
+                  <button
+                    key={sport.id}
+                    type="button"
+                    onClick={() => setSportFilter(sport.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                      active
+                        ? 'bg-[#C81E32] text-white'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-950'
+                    }`}
+                  >
+                    <SportIcon sportId={sport.id} className="h-3.5 w-3.5" />
+                    <span>{sport.name}</span>
+                    <span className={active ? 'text-rose-200' : 'text-slate-400'}>
+                      ({count})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-        {/* Filtered Schedule Lists */}
-        <div className="space-y-8">
-          {(statusFilter === 'all' || statusFilter === 'upcoming') && (
-            <div>
-              <div className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
-                <Calendar className="h-4 w-4 text-[#C81E32]" />
-                <span>Upcoming Games ({upcomingGames.length})</span>
-              </div>
-              {upcomingGames.length > 0 ? (
-                <div className="grid gap-3.5 md:grid-cols-2">
-                  {upcomingGames.map((game) => (
-                    <GameCard
-                      key={game.id}
-                      game={game}
-                      highlightTeamId={team.id}
-                    />
-                  ))}
+            {/* Filtered Schedule Lists */}
+            <div className="space-y-8">
+              {(statusFilter === 'all' || statusFilter === 'upcoming') && (
+                <div>
+                  <div className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                    <Calendar className="h-4 w-4 text-[#C81E32]" />
+                    <span>Upcoming Games ({upcomingGames.length})</span>
+                  </div>
+                  {upcomingGames.length > 0 ? (
+                    <div className="grid gap-3.5 md:grid-cols-2">
+                      {upcomingGames.map((game) => (
+                        <GameCard
+                          key={game.id}
+                          game={game}
+                          highlightTeamId={team.id}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+                      No upcoming games for this selection.
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
-                  No upcoming games for this selection.
+              )}
+
+              {(statusFilter === 'all' || statusFilter === 'completed') && (
+                <div>
+                  <div className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <span>Completed Results ({completedGames.length})</span>
+                  </div>
+                  {completedGames.length > 0 ? (
+                    <div className="grid gap-3.5 md:grid-cols-2">
+                      {completedGames.map((game) => (
+                        <GameCard
+                          key={game.id}
+                          game={game}
+                          highlightTeamId={team.id}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+                      No completed results for this selection.
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
 
-          {(statusFilter === 'all' || statusFilter === 'completed') && (
-            <div>
-              <div className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                <span>Completed Results ({completedGames.length})</span>
+            {/* Quick Footer CTA */}
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center gap-3">
+                <Trophy className="h-5 w-5 text-amber-500" />
+                <span className="text-sm font-semibold text-slate-700">
+                  See how {team.name} compares in the overall {config.cupName} standings.
+                </span>
               </div>
-              {completedGames.length > 0 ? (
-                <div className="grid gap-3.5 md:grid-cols-2">
-                  {completedGames.map((game) => (
-                    <GameCard
-                      key={game.id}
-                      game={game}
-                      highlightTeamId={team.id}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
-                  No completed results for this selection.
-                </div>
-              )}
+              <Link
+                to="/"
+                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#C81E32]"
+              >
+                Overall Leaderboard
+              </Link>
             </div>
-          )}
-        </div>
-
-        {/* Quick Footer CTA */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-3">
-            <Trophy className="h-5 w-5 text-amber-500" />
-            <span className="text-sm font-semibold text-slate-700">
-              See how {team.name} compares in the overall {config.cupName} standings.
-            </span>
-          </div>
-          <Link
-            to="/"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#C81E32]"
-          >
-            Overall Leaderboard
-          </Link>
-        </div>
-      </section>
+          </section>
+        </>
+      )}
     </div>
   );
 }

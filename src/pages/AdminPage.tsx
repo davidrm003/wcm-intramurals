@@ -1,6 +1,7 @@
 import {
   CalendarPlus,
   CheckCircle2,
+  ClipboardList,
   ExternalLink,
   LogOut,
   Settings,
@@ -13,17 +14,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminGamesTab } from '../components/admin/AdminGamesTab';
 import { AdminLoginGate } from '../components/admin/AdminLoginGate';
+import { AdminRostersTab } from '../components/admin/AdminRostersTab';
 import { AdminScoringTab } from '../components/admin/AdminScoringTab';
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
 import { AdminSportsTab } from '../components/admin/AdminSportsTab';
 import { AdminTeamsTab } from '../components/admin/AdminTeamsTab';
 import { useLeague } from '../context/LeagueContext';
 
-type AdminTab = 'games' | 'scoring' | 'teams' | 'sports' | 'settings';
+type AdminTab = 'games' | 'scoring' | 'rosters' | 'teams' | 'sports' | 'settings';
 
 const TABS: { id: AdminTab; label: string; icon: typeof CalendarPlus }[] = [
   { id: 'games', label: 'Games & Scores', icon: CalendarPlus },
   { id: 'scoring', label: 'Cup Points & Scoring', icon: Sliders },
+  { id: 'rosters', label: 'Rosters', icon: ClipboardList },
   { id: 'teams', label: 'Teams', icon: Users },
   { id: 'sports', label: 'Sports', icon: Shield },
   { id: 'settings', label: 'Settings & Data', icon: Settings },
@@ -50,6 +53,7 @@ export function AdminPage() {
 
   const upcomingCount = games.filter((g) => g.status === 'upcoming').length;
   const completedCount = games.length - upcomingCount;
+  const totalMembers = teams.reduce((sum, t) => sum + t.roster.length, 0);
 
   return (
     <div>
@@ -68,7 +72,7 @@ export function AdminPage() {
               </h1>
               <p className="mt-1 text-xs text-slate-300 sm:text-sm">
                 {games.length} total games ({completedCount} completed · {upcomingCount} upcoming) ·{' '}
-                {teams.length} teams · {sports.length} sports
+                {teams.length} teams · {totalMembers} members · {sports.length} sports
               </p>
             </div>
 
@@ -129,6 +133,7 @@ export function AdminPage() {
 
         {activeTab === 'games' && <AdminGamesTab onNotify={notify} />}
         {activeTab === 'scoring' && <AdminScoringTab onNotify={notify} />}
+        {activeTab === 'rosters' && <AdminRostersTab onNotify={notify} />}
         {activeTab === 'teams' && <AdminTeamsTab onNotify={notify} />}
         {activeTab === 'sports' && <AdminSportsTab onNotify={notify} />}
         {activeTab === 'settings' && <AdminSettingsTab onNotify={notify} />}

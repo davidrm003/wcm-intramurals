@@ -1,4 +1,5 @@
 import type { Game, LeagueConfig, Sport, Team } from '../types/league';
+import { INITIAL_ROSTERS } from './rostersData';
 
 /**
  * Centralized league configuration, teams, sports, and schedule/results data.
@@ -30,10 +31,11 @@ export const TEAMS: Team[] = [
     abbreviation: 'RED',
     color: '#DC2626',
     lightBg: '#FEF2F2',
-    captain: 'Maya Patel',
-    memberCount: 60,
-    affiliation: 'Red Squad',
+    captain: 'Sonal Swain, Ian Dinmore, Jasmine Yu, Alexandra Drian',
+    memberCount: INITIAL_ROSTERS.red.length,
+    affiliation: 'Red House',
     motto: 'Built for the fourth quarter.',
+    roster: INITIAL_ROSTERS.red,
   },
   {
     id: 'orange',
@@ -43,9 +45,10 @@ export const TEAMS: Team[] = [
     color: '#EA580C',
     lightBg: '#FFF7ED',
     captain: 'Claire Bennett',
-    memberCount: 57,
-    affiliation: 'Orange Squad',
+    memberCount: INITIAL_ROSTERS.orange.length,
+    affiliation: 'Orange House',
     motto: 'Strike first, play fearless.',
+    roster: INITIAL_ROSTERS.orange,
   },
   {
     id: 'yellow',
@@ -55,9 +58,10 @@ export const TEAMS: Team[] = [
     color: '#CA8A04',
     lightBg: '#FEFCE8',
     captain: 'Marcus Brooks',
-    memberCount: 56,
-    affiliation: 'Yellow Squad',
+    memberCount: INITIAL_ROSTERS.yellow.length,
+    affiliation: 'Yellow House',
     motto: 'High voltage every night.',
+    roster: INITIAL_ROSTERS.yellow,
   },
   {
     id: 'green',
@@ -67,9 +71,10 @@ export const TEAMS: Team[] = [
     color: '#16A34A',
     lightBg: '#F0FDF4',
     captain: 'Jordan Okafor',
-    memberCount: 59,
-    affiliation: 'Green Squad',
+    memberCount: INITIAL_ROSTERS.green.length,
+    affiliation: 'Green House',
     motto: 'Pride on every pitch.',
+    roster: INITIAL_ROSTERS.green,
   },
   {
     id: 'blue',
@@ -79,9 +84,10 @@ export const TEAMS: Team[] = [
     color: '#2563EB',
     lightBg: '#EFF6FF',
     captain: 'Daniel Kim',
-    memberCount: 61,
-    affiliation: 'Blue Squad',
+    memberCount: INITIAL_ROSTERS.blue.length,
+    affiliation: 'Blue House',
     motto: 'Precision under pressure.',
+    roster: INITIAL_ROSTERS.blue,
   },
   {
     id: 'purple',
@@ -91,9 +97,10 @@ export const TEAMS: Team[] = [
     color: '#7C3AED',
     lightBg: '#F5F3FF',
     captain: 'Hannah Cho',
-    memberCount: 57,
-    affiliation: 'Purple Squad',
+    memberCount: INITIAL_ROSTERS.purple.length,
+    affiliation: 'Purple House',
     motto: 'Outwork every rotation.',
+    roster: INITIAL_ROSTERS.purple,
   },
 ];
 

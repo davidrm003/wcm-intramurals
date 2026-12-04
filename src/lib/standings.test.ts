@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, LEAGUE_CONFIG, SPORTS, TEAMS } from '../data/leagueData';
+import { CLASS_YEARS } from '../types/league';
 import {
   computeAllSportStandings,
   computeOverallStandings,
@@ -43,6 +44,47 @@ describe('leagueData integrity', () => {
         );
         expect(completed.length, `${sport.id} completed for ${team.id}`).toBe(3);
         expect(upcoming.length, `${sport.id} upcoming for ${team.id}`).toBe(2);
+      }
+    }
+  });
+
+  it('has accurate Red House roster with exact 17 1st Years, valid years, and zero emails', () => {
+    const red = TEAMS.find((t) => t.id === 'red')!;
+    expect(red.roster).toHaveLength(92);
+
+    const expectedFirstYears = [
+      'Sorochi Anyaibe',
+      'Khang Bui',
+      'Diya Cherian',
+      'Rohil Dhaliwal',
+      'Harrish Ganesh',
+      'Jean-Jacques Hunter',
+      'Amanda Kahlenberg',
+      'Brooke Keough',
+      'Ilyas Kose',
+      'Hannah Li',
+      'David Mastro',
+      'Jessica Plancarte Lopez',
+      'Sarah Rojas',
+      'Caitlin Schwarz',
+      'Julianna Smith',
+      'Caitlynn Tran',
+      'Anuksha Wickramasinghe',
+    ].sort();
+
+    const actualFirstYears = red.roster
+      .filter((m) => m.year === '1st Year')
+      .map((m) => `${m.firstName} ${m.lastName}`)
+      .sort();
+
+    expect(actualFirstYears).toEqual(expectedFirstYears);
+
+    for (const team of TEAMS) {
+      expect(team.roster.length).toBeGreaterThan(40);
+      expect(team.memberCount).toBe(team.roster.length);
+      for (const member of team.roster) {
+        expect(CLASS_YEARS).toContain(member.year);
+        expect(JSON.stringify(member)).not.toContain('@');
       }
     }
   });

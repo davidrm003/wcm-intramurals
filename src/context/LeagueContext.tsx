@@ -1,14 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { GAMES, LEAGUE_CONFIG, SPORTS, TEAMS } from '../data/leagueData';
-import type { Game, LeagueConfig, LeagueState, Sport, SportId, Team } from '../types/league';
+import type {
+  Game,
+  LeagueConfig,
+  LeagueState,
+  RosterMember,
+  Sport,
+  SportId,
+  Team,
+} from '../types/league';
 
-const STORAGE_KEY = 'wcm-intramurals:league-state:v2';
+const STORAGE_KEY = 'wcm-intramurals:league-state:v3';
 const PASSCODE_STORAGE_KEY = 'wcm-intramurals:admin-passcode:v1';
 const SESSION_AUTH_KEY = 'wcm-intramurals:admin-auth:v1';
 
 export const DEFAULT_ADMIN_PASSCODE =
   (import.meta.env.VITE_ADMIN_PASSCODE as string | undefined) || 'wcm-admin-2026';
+
+function sortRoster(roster: RosterMember[]): RosterMember[] {
+  return [...roster].sort(
+    (a, b) =>
+      a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName)
+  );
+}
 
 function getDefaultLeagueState(): LeagueState {
   return {
@@ -16,7 +31,10 @@ function getDefaultLeagueState(): LeagueState {
       ...LEAGUE_CONFIG,
       cupPointsByRank: [...LEAGUE_CONFIG.cupPointsByRank],
     },
-    teams: TEAMS.map((t) => ({ ...t })),
+    teams: TEAMS.map((t) => ({
+      ...t,
+      roster: t.roster.map((m) => ({ ...m })),
+    })),
     sports: SPORTS.map((s) => ({
       ...s,
       statLabels: { ...s.statLabels },
@@ -41,7 +59,13 @@ function loadInitialState(): LeagueState {
     ) {
       return getDefaultLeagueState();
     }
-    return parsed as LeagueState;
+    return {
+      ...parsed,
+      teams: parsed.teams.map((t) => ({
+        ...t,
+        roster: Array.isArray(t.roster) ? t.roster : [],
+      })),
+    } as LeagueState;
   } catch {
     return getDefaultLeagueState();
   }
@@ -73,6 +97,10 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+function makeMemberId(teamId: string): string {
+  return `${slugify(teamId)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 interface LeagueContextValue {
   config: LeagueConfig;
   teams: Team[];
@@ -93,9 +121,19 @@ interface LeagueContextValue {
   updateSport: (sportId: SportId, patch: Partial<Omit<Sport, 'id'>>) => void;
   addSport: (sport: Omit<Sport, 'id'> & { id?: string }) => Sport;
   deleteSport: (sportId: SportId) => void;
-  addTeam: (team: Omit<Team, 'id'> & { id?: string }) => Team;
+  addTeam: (team: Omit<Team, 'id' | 'roster'> & { id?: string; roster?: RosterMember[] }) => Team;
   updateTeam: (teamId: string, patch: Partial<Omit<Team, 'id'>>) => void;
   deleteTeam: (teamId: string) => void;
+  addRosterMember: (teamId: string, member: Omit<RosterMember, 'id'>) => RosterMember;
+  bulkAddRosterMembers: (teamId: string, members: Omit<RosterMember, 'id'>[]) => number;
+  updateRosterMember: (
+    teamId: string,
+    memberId: string,
+    patch: Partial<Omit<RosterMember, 'id'>>
+  ) => void;
+  moveRosterMember: (fromTeamId: string, toTeamId: string, memberId: string) => void;
+  deleteRosterMember: (teamId: string, memberId: string) => void;
+  clearTeamRoster: (teamId: string) => void;
   importLeagueState: (data: LeagueState) => { ok: true } | { ok: false; error: string };
   exportLeagueState: () => string;
   resetToDefaults: () => void;
@@ -261,37 +299,42 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const addTeam = useCallback((teamInput: Omit<Team, 'id'> & { id?: string }): Team => {
-    const baseId = slugify(teamInput.id || teamInput.name) || `team-${Date.now().toString(36)}`;
-    let created: Team = {
-      ...teamInput,
-      id: baseId,
-    };
-
-    setState((prev) => {
-      let id = baseId;
-      let suffix = 2;
-      while (prev.teams.some((t) => t.id === id)) {
-        id = `${baseId}-${suffix++}`;
-      }
-      created = { ...teamInput, id };
-      const nextTeamCount = prev.teams.length + 1;
-      const nextDefaultCupPts = [...prev.config.cupPointsByRank];
-      while (nextDefaultCupPts.length < nextTeamCount) {
-        const last = nextDefaultCupPts[nextDefaultCupPts.length - 1] ?? 10;
-        nextDefaultCupPts.push(Math.max(0, last - 5));
-      }
-      return {
-        ...prev,
-        config: {
-          ...prev.config,
-          cupPointsByRank: nextDefaultCupPts,
-        },
-        teams: [...prev.teams, created],
+  const addTeam = useCallback(
+    (teamInput: Omit<Team, 'id' | 'roster'> & { id?: string; roster?: RosterMember[] }): Team => {
+      const baseId = slugify(teamInput.id || teamInput.name) || `team-${Date.now().toString(36)}`;
+      const initialRoster = teamInput.roster ?? [];
+      let created: Team = {
+        ...teamInput,
+        id: baseId,
+        roster: initialRoster,
       };
-    });
-    return created;
-  }, []);
+
+      setState((prev) => {
+        let id = baseId;
+        let suffix = 2;
+        while (prev.teams.some((t) => t.id === id)) {
+          id = `${baseId}-${suffix++}`;
+        }
+        created = { ...teamInput, id, roster: initialRoster };
+        const nextTeamCount = prev.teams.length + 1;
+        const nextDefaultCupPts = [...prev.config.cupPointsByRank];
+        while (nextDefaultCupPts.length < nextTeamCount) {
+          const last = nextDefaultCupPts[nextDefaultCupPts.length - 1] ?? 10;
+          nextDefaultCupPts.push(Math.max(0, last - 5));
+        }
+        return {
+          ...prev,
+          config: {
+            ...prev.config,
+            cupPointsByRank: nextDefaultCupPts,
+          },
+          teams: [...prev.teams, created],
+        };
+      });
+      return created;
+    },
+    []
+  );
 
   const updateTeam = useCallback((teamId: string, patch: Partial<Omit<Team, 'id'>>) => {
     setState((prev) => ({
@@ -305,6 +348,123 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       ...prev,
       teams: prev.teams.filter((t) => t.id !== teamId),
       games: prev.games.filter((g) => g.homeTeamId !== teamId && g.awayTeamId !== teamId),
+    }));
+  }, []);
+
+  const addRosterMember = useCallback(
+    (teamId: string, memberInput: Omit<RosterMember, 'id'>): RosterMember => {
+      const created: RosterMember = {
+        ...memberInput,
+        id: makeMemberId(teamId),
+      };
+      setState((prev) => ({
+        ...prev,
+        teams: prev.teams.map((t) => {
+          if (t.id !== teamId) return t;
+          const nextRoster = sortRoster([...t.roster, created]);
+          return {
+            ...t,
+            roster: nextRoster,
+            memberCount: nextRoster.length,
+          };
+        }),
+      }));
+      return created;
+    },
+    []
+  );
+
+  const bulkAddRosterMembers = useCallback(
+    (teamId: string, members: Omit<RosterMember, 'id'>[]): number => {
+      if (members.length === 0) return 0;
+      const created = members.map((m, i) => ({
+        ...m,
+        id: `${slugify(teamId)}-${Date.now().toString(36)}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+      }));
+      setState((prev) => ({
+        ...prev,
+        teams: prev.teams.map((t) => {
+          if (t.id !== teamId) return t;
+          const nextRoster = sortRoster([...t.roster, ...created]);
+          return {
+            ...t,
+            roster: nextRoster,
+            memberCount: nextRoster.length,
+          };
+        }),
+      }));
+      return created.length;
+    },
+    []
+  );
+
+  const updateRosterMember = useCallback(
+    (
+      teamId: string,
+      memberId: string,
+      patch: Partial<Omit<RosterMember, 'id'>>
+    ) => {
+      setState((prev) => ({
+        ...prev,
+        teams: prev.teams.map((t) => {
+          if (t.id !== teamId) return t;
+          const nextRoster = sortRoster(
+            t.roster.map((m) => (m.id === memberId ? { ...m, ...patch } : m))
+          );
+          return { ...t, roster: nextRoster };
+        }),
+      }));
+    },
+    []
+  );
+
+  const moveRosterMember = useCallback(
+    (fromTeamId: string, toTeamId: string, memberId: string) => {
+      if (fromTeamId === toTeamId) return;
+      setState((prev) => {
+        const sourceTeam = prev.teams.find((t) => t.id === fromTeamId);
+        const member = sourceTeam?.roster.find((m) => m.id === memberId);
+        if (!member) return prev;
+        return {
+          ...prev,
+          teams: prev.teams.map((t) => {
+            if (t.id === fromTeamId) {
+              const nextRoster = t.roster.filter((m) => m.id !== memberId);
+              return { ...t, roster: nextRoster, memberCount: nextRoster.length };
+            }
+            if (t.id === toTeamId) {
+              const nextRoster = sortRoster([...t.roster, member]);
+              return { ...t, roster: nextRoster, memberCount: nextRoster.length };
+            }
+            return t;
+          }),
+        };
+      });
+    },
+    []
+  );
+
+  const deleteRosterMember = useCallback((teamId: string, memberId: string) => {
+    setState((prev) => ({
+      ...prev,
+      teams: prev.teams.map((t) => {
+        if (t.id !== teamId) return t;
+        const nextRoster = t.roster.filter((m) => m.id !== memberId);
+        return {
+          ...t,
+          roster: nextRoster,
+          memberCount: nextRoster.length,
+        };
+      }),
+    }));
+  }, []);
+
+  const clearTeamRoster = useCallback((teamId: string) => {
+    setState((prev) => ({
+      ...prev,
+      teams: prev.teams.map((t) =>
+        t.id === teamId ? { ...t, roster: [], memberCount: 0 } : t
+      ),
     }));
   }, []);
 
@@ -323,7 +483,13 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
           error: 'Invalid JSON format. Expected config, teams, sports, and games arrays.',
         };
       }
-      setState(data);
+      setState({
+        ...data,
+        teams: data.teams.map((t) => ({
+          ...t,
+          roster: Array.isArray(t.roster) ? t.roster : [],
+        })),
+      });
       return { ok: true };
     },
     []
@@ -359,6 +525,12 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       addTeam,
       updateTeam,
       deleteTeam,
+      addRosterMember,
+      bulkAddRosterMembers,
+      updateRosterMember,
+      moveRosterMember,
+      deleteRosterMember,
+      clearTeamRoster,
       importLeagueState,
       exportLeagueState,
       resetToDefaults,
@@ -383,6 +555,12 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       addTeam,
       updateTeam,
       deleteTeam,
+      addRosterMember,
+      bulkAddRosterMembers,
+      updateRosterMember,
+      moveRosterMember,
+      deleteRosterMember,
+      clearTeamRoster,
       importLeagueState,
       exportLeagueState,
       resetToDefaults,

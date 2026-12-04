@@ -1,5 +1,36 @@
 export type SportId = string;
 
+export type ClassYear =
+  | '1st Year'
+  | '2nd Year'
+  | '3rd Year'
+  | '4th Year'
+  | 'Post-4th';
+
+export const CLASS_YEARS: ClassYear[] = [
+  '1st Year',
+  '2nd Year',
+  '3rd Year',
+  '4th Year',
+  'Post-4th',
+];
+
+export type RosterRole = 'Member' | 'House Leader' | 'House Admin';
+
+export const ROSTER_ROLES: RosterRole[] = [
+  'Member',
+  'House Leader',
+  'House Admin',
+];
+
+export interface RosterMember {
+  id: string;
+  firstName: string;
+  lastName: string;
+  year: ClassYear;
+  role?: RosterRole;
+}
+
 export interface LeagueConfig {
   name: string;
   shortName: string;
@@ -22,6 +53,7 @@ export interface Team {
   memberCount: number;
   affiliation: string;
   motto: string;
+  roster: RosterMember[];
 }
 
 export interface SportStatLabels {
