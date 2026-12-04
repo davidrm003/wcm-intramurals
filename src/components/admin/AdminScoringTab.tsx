@@ -14,23 +14,23 @@ interface AdminScoringTabProps {
 
 const PRESETS: { label: string; make: (count: number) => number[] }[] = [
   {
-    label: 'Standard (100 → 10)',
+    label: 'Standard (100 → 20)',
     make: (count) => {
-      const base = [100, 80, 65, 50, 40, 30, 20, 10];
-      return Array.from({ length: count }, (_, i) => base[i] ?? Math.max(0, 10 - (i - 7) * 5));
+      const base = [100, 80, 65, 50, 35, 20, 10, 5];
+      return Array.from({ length: count }, (_, i) => base[i] ?? Math.max(0, 5 - (i - 7) * 5));
     },
   },
   {
-    label: 'Top-Heavy (120 → 10)',
+    label: 'Top-Heavy (120 → 15)',
     make: (count) => {
-      const base = [120, 90, 70, 50, 35, 25, 15, 10];
-      return Array.from({ length: count }, (_, i) => base[i] ?? Math.max(0, 10 - (i - 7) * 5));
+      const base = [120, 90, 65, 45, 30, 15, 10, 5];
+      return Array.from({ length: count }, (_, i) => base[i] ?? Math.max(0, 5 - (i - 7) * 5));
     },
   },
   {
-    label: 'Even Steps (80 → 10)',
+    label: 'Even Steps',
     make: (count) =>
-      Array.from({ length: count }, (_, i) => Math.max(0, (count - i) * 10)),
+      Array.from({ length: count }, (_, i) => Math.max(0, (count - i) * 15)),
   },
 ];
 
@@ -130,7 +130,7 @@ export function AdminScoringTab({ onNotify }: AdminScoringTabProps) {
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
               {normalizedDefaultPoints.map((pts, idx) => (
                 <label
                   key={idx}
@@ -271,7 +271,13 @@ export function AdminScoringTab({ onNotify }: AdminScoringTabProps) {
                     </div>
 
                     {/* Editable Placement Inputs */}
-                    <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+                    <div
+                      className={`mt-4 grid gap-2 ${
+                        tiers.length <= 6
+                          ? 'grid-cols-3 sm:grid-cols-6'
+                          : 'grid-cols-4 sm:grid-cols-8'
+                      }`}
+                    >
                       {tiers.map((pts, idx) => (
                         <label key={idx} className="flex flex-col">
                           <span className="text-center text-[10px] font-bold text-slate-400 uppercase">

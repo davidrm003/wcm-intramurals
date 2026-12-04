@@ -89,7 +89,7 @@ describe('standings calculations', () => {
   it('respects per-sport custom Cup point overrides when computing sport and overall standings', () => {
     const customSports = SPORTS.map((s) =>
       s.id === 'basketball'
-        ? { ...s, cupPointsByRank: [150, 120, 95, 75, 55, 40, 25, 10] }
+        ? { ...s, cupPointsByRank: [150, 120, 95, 70, 45, 20] }
         : s
     );
     const bbStandings = computeSportStandings(customSports[0], TEAMS, GAMES);

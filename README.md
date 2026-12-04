@@ -4,7 +4,7 @@ A modern intramural sports league web app built for a ~300–400 person school c
 
 ## Features
 
-- **Overall Standings (`/`)**: Commissioner's Cup leaderboard combining all sports with overall rank, total Cup points, aggregate W-L-T record & win %, per-sport placement breakdown, recent form, quick sport cards, and upcoming matchups.
+- **Overall Standings (`/`)**: Commissioner's Cup leaderboard combining all sports with overall rank, total Cup points, aggregate W-L-T record & win %, per-sport placement breakdown, recent form, quick sport cards, and upcoming matchups across 6 color teams (Red, Orange, Yellow, Green, Blue, Purple).
 - **Sports Directory & Per-Sport Views (`/sports`, `/sports/:sportId`)**: Sport-specific standings (W-L-T, points, sport-appropriate differentials such as PF/PA, GF/GA/GD, Sets, Courts, or Rounds, streak, and Cup points) alongside filterable upcoming schedules and completed results.
 - **Team Directory & Multi-Sport Team Schedules (`/teams`, `/teams/:teamId`)**: View any team's overall standing, per-sport rankings breakdown, and full multi-sport schedule filterable by sport and status (`All`, `Upcoming`, `Completed`).
 - **Master Schedule & Scoreboard (`/schedule`)**: League-wide calendar and results filterable by status, sport, and team.

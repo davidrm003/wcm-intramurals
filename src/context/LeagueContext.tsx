@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { GAMES, LEAGUE_CONFIG, SPORTS, TEAMS } from '../data/leagueData';
 import type { Game, LeagueConfig, LeagueState, Sport, SportId, Team } from '../types/league';
 
-const STORAGE_KEY = 'wcm-intramurals:league-state:v1';
+const STORAGE_KEY = 'wcm-intramurals:league-state:v2';
 const PASSCODE_STORAGE_KEY = 'wcm-intramurals:admin-passcode:v1';
 const SESSION_AUTH_KEY = 'wcm-intramurals:admin-auth:v1';
 
