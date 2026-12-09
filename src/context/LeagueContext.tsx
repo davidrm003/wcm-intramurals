@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { GAMES, LEAGUE_CONFIG, SPORTS, TEAMS } from '../data/leagueData';
+import { toggleAttendanceMember } from '../lib/attendance';
+import type { AttendanceMap } from '../lib/attendance';
 import type {
   Game,
   LeagueConfig,
@@ -12,6 +14,7 @@ import type {
 } from '../types/league';
 
 const STORAGE_KEY = 'wcm-intramurals:league-state:v5';
+const ATTENDANCE_STORAGE_KEY = 'wcm-intramurals:attendance:v1';
 const PASSCODE_STORAGE_KEY = 'wcm-intramurals:admin-passcode:v2';
 const SESSION_AUTH_KEY = 'wcm-intramurals:admin-auth:v2';
 
@@ -77,6 +80,26 @@ function loadPasscode(): string | null {
   }
 }
 
+function loadAttendance(): AttendanceMap {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(ATTENDANCE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const clean: AttendanceMap = {};
+    for (const [gameId, ids] of Object.entries(parsed as Record<string, unknown>)) {
+      if (Array.isArray(ids)) {
+        const validIds = ids.filter((id): id is string => typeof id === 'string');
+        if (validIds.length > 0) clean[gameId] = validIds;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
 function loadAuthSession(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -103,6 +126,11 @@ interface LeagueContextValue {
   teams: Team[];
   sports: Sport[];
   games: Game[];
+  attendance: AttendanceMap;
+  activeAttendanceGameId: string | null;
+  toggleGameAttendance: (gameId: string, memberId: string) => void;
+  openGameAttendance: (gameId: string) => void;
+  closeGameAttendance: () => void;
   isAdmin: boolean;
   hasPasscode: boolean;
   loginAdmin: (passcode: string) => boolean;
@@ -142,6 +170,8 @@ const LeagueContext = createContext<LeagueContextValue | null>(null);
 
 export function LeagueProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LeagueState>(loadInitialState);
+  const [attendance, setAttendance] = useState<AttendanceMap>(loadAttendance);
+  const [activeAttendanceGameId, setActiveAttendanceGameId] = useState<string | null>(null);
   const [passcode, setPasscode] = useState<string | null>(loadPasscode);
   const [isAdmin, setIsAdmin] = useState<boolean>(loadAuthSession);
 
@@ -152,6 +182,26 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       // Ignore storage quota errors
     }
   }, [state]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(ATTENDANCE_STORAGE_KEY, JSON.stringify(attendance));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [attendance]);
+
+  const toggleGameAttendance = useCallback((gameId: string, memberId: string) => {
+    setAttendance((prev) => toggleAttendanceMember(prev, gameId, memberId));
+  }, []);
+
+  const openGameAttendance = useCallback((gameId: string) => {
+    setActiveAttendanceGameId(gameId);
+  }, []);
+
+  const closeGameAttendance = useCallback(() => {
+    setActiveAttendanceGameId(null);
+  }, []);
 
   const enterAdminDirect = useCallback(() => {
     if (passcode !== null) return;
@@ -234,6 +284,12 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       ...prev,
       games: prev.games.filter((g) => g.id !== gameId),
     }));
+    setAttendance((prev) => {
+      if (!(gameId in prev)) return prev;
+      const next = { ...prev };
+      delete next[gameId];
+      return next;
+    });
   }, []);
 
   const updateConfig = useCallback((patch: Partial<LeagueConfig>) => {
@@ -519,6 +575,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
 
   const resetToDefaults = useCallback(() => {
     setState(getDefaultLeagueState());
+    setAttendance({});
   }, []);
 
   const value = useMemo<LeagueContextValue>(
@@ -527,6 +584,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       teams: state.teams,
       sports: state.sports,
       games: state.games,
+      attendance,
+      activeAttendanceGameId,
+      toggleGameAttendance,
+      openGameAttendance,
+      closeGameAttendance,
       isAdmin,
       hasPasscode: passcode !== null,
       loginAdmin,
@@ -559,6 +621,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      attendance,
+      activeAttendanceGameId,
+      toggleGameAttendance,
+      openGameAttendance,
+      closeGameAttendance,
       isAdmin,
       passcode,
       loginAdmin,

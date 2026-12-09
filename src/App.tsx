@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Footer } from './components/Footer';
+import { GameAttendanceModal } from './components/GameAttendanceModal';
 import { Navbar } from './components/Navbar';
 import { LeagueProvider } from './context/LeagueContext';
 import { AdminPage } from './pages/AdminPage';
@@ -39,6 +40,7 @@ export function App() {
             </Routes>
           </main>
           <Footer />
+          <GameAttendanceModal />
         </div>
       </BrowserRouter>
     </LeagueProvider>

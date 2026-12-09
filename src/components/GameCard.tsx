@@ -1,6 +1,7 @@
-import { Calendar, Clock, MapPin } from 'lucide-react';
+import { Calendar, Clock, MapPin, UserCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
+import { getGameGoingCount } from '../lib/attendance';
 import { formatGameDate, formatGameTime } from '../lib/format';
 import { getGameOutcomeForTeam, getSportById, getTeamById } from '../lib/standings';
 import type { Game } from '../types/league';
@@ -20,12 +21,14 @@ export function GameCard({
   highlightTeamId,
   compact = false,
 }: GameCardProps) {
-  const { config, sports, teams } = useLeague();
+  const { config, sports, teams, attendance, openGameAttendance } = useLeague();
   const sport = getSportById(game.sportId, sports);
   const homeTeam = getTeamById(game.homeTeamId, teams);
   const awayTeam = getTeamById(game.awayTeamId, teams);
 
   if (!sport || !homeTeam || !awayTeam) return null;
+
+  const goingCount = getGameGoingCount(homeTeam, awayTeam, attendance, game.id);
 
   const isCompleted = game.status === 'completed';
   const isToday = game.date === config.asOfDate;
@@ -188,17 +191,38 @@ export function GameCard({
         </Link>
       </div>
 
-      {/* Footer Location & Optional Note */}
+      {/* Footer Location, Optional Note & Attendance Trigger */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-        <span className="inline-flex items-center gap-1.5 truncate">
+        <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           <span className="truncate">{game.location}</span>
+          {game.note && (
+            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+              {game.note}
+            </span>
+          )}
         </span>
-        {game.note && (
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
-            {game.note}
+
+        <button
+          type="button"
+          onClick={() => openGameAttendance(game.id)}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+            goingCount > 0
+              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100'
+              : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200/90 hover:bg-slate-900 hover:text-white hover:ring-slate-900'
+          }`}
+        >
+          <UserCheck className="h-3.5 w-3.5" />
+          <span className="tabular-nums">
+            {goingCount > 0
+              ? compact
+                ? `${goingCount} Going`
+                : `${goingCount} Going · RSVP`
+              : compact
+                ? 'RSVP'
+                : 'Attendance'}
           </span>
-        )}
+        </button>
       </div>
     </div>
   );
